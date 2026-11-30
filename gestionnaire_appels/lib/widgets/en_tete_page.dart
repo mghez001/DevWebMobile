@@ -154,7 +154,8 @@ class Carte extends StatelessWidget {
       EtatConnexion.deconnecte => (Couleurs.texteDoux, 'Déconnecté'),
     };
 
-/// Bouton rond en haut à droite, avec une pastille de couleur selon l'état.
+/// Bouton en haut à droite : numéro du compte connecté (ex. « 400 »)
+/// + pastille de couleur selon l'état de la connexion.
 class BoutonConnexionSip extends StatelessWidget {
   const BoutonConnexionSip({super.key});
 
@@ -164,37 +165,49 @@ class BoutonConnexionSip extends StatelessWidget {
       listenable: Services.etat,
       builder: (context, _) {
         final (couleur, texte) = etatConnexionAffiche(Services.etat.connexion);
+        // Numéro du compte utilisé (ex. « 400 »), affiché à côté de l'icône.
+        final numero = Services.sip.compte?.utilisateur;
         return Tooltip(
-          message: 'Serveur SIP : $texte',
+          message: numero == null
+              ? 'Serveur SIP : $texte'
+              : 'Compte $numero · Serveur SIP : $texte',
           child: Material(
             color: Couleurs.surface,
-            shape: const CircleBorder(side: BorderSide(color: Couleurs.trait)),
+            shape: const StadiumBorder(side: BorderSide(color: Couleurs.trait)),
             child: InkWell(
-              customBorder: const CircleBorder(),
+              customBorder: const StadiumBorder(),
               onTap: () => ouvrirConnexionSip(context),
               child: SizedBox(
-                width: 48,
                 height: 48,
-                child: Stack(
-                  children: [
-                    const Center(
-                      child: Icon(Icons.dns_rounded,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.dns_rounded,
                           color: Couleurs.encre, size: 22),
-                    ),
-                    Positioned(
-                      right: 6,
-                      bottom: 6,
-                      child: Container(
-                        width: 12,
-                        height: 12,
+                      if (numero != null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          numero,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Couleurs.texte,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 10,
+                        height: 10,
                         decoration: BoxDecoration(
                           color: couleur,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Couleurs.surface, width: 2),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
