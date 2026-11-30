@@ -50,14 +50,14 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 | Messages reçus | Onglet Messages, pastille et bandeau | ✅ | `SipServiceUa.onNewMessage`, `MessagesScreen` |
 | Messagerie vocale | 302 vers `vm` + compte connecté → `VoiceMail()` | ✅ | `extensions.conf` (`_vm[45]XX`) |
 | Message personnalisé | Variables `{fin}`, `{nom}`, `{retour}` | ✅ | `resoudreTexte` |
-| Rediriger vers un collègue | 302 vers un autre numéro | ✅ appli · ⏳ jamais testé avec Asterisk | `SipService.rediriger` |
+| Rediriger vers un collègue | 302 vers un autre numéro (interrupteur *Paramètres* → *Renvoyer vers un collègue*, vers le 500) | ✅ | `SipService.rediriger`, `Services.definirRenvoiCollegue` |
 | Sonner puis renvoyer | Sonner 20 s, puis messagerie | ⚠️ court-circuité par le `Dial` de 10 s d'Asterisk | `GestionnaireAppels` (minuteur) |
 | Appel répété = urgence | 2ᵉ appel du même numéro en 3 min → sonne | ⏳ | `appelRepeteCorrespond` |
 
 ### Interface
 
 ✅ Journal (vrais appels + règle qui a décidé) · ✅ Messages · ✅ Contacts et groupes · ✅ Paramètres
-(Ne pas déranger, compte SIP) · ✅ Clavier · ⏳ écran Règles · ⏳ écran Agenda ·
+(Ne pas déranger, renvoi vers un collègue, compte SIP) · ✅ Clavier · ✅ Règles (dans Paramètres : lister, activer, créer, modifier) · ⏳ écran Agenda ·
 ⏳ **jamais lancé sur Android** (tout est testé dans Chrome)
 
 ## Démarrage rapide
@@ -102,6 +102,7 @@ Commandes utiles : `voicemail show users` (messages déposés), `pjsip show cont
 |---|---|
 | 400 | L'appli (connexion automatique au démarrage, mot de passe `400`) |
 | 500 | 2ᵉ onglet de l'appli (mot de passe `500`) |
+| 600 | 3ᵉ onglet de l'appli (mot de passe `600`), pour appeler le 400 quand le 500 sert de cible |
 | 300 | Linphone ou autre client SIP classique (UDP 5060) |
 | 100 | Test d'écho : on entend sa propre voix |
 | 8400 | Appelle le 400 en **numéro masqué** |
@@ -194,22 +195,19 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 | 4 | Démarchage (`9400`) puis numéro masqué (`8400`) | Le filtrage | ✅ |
 | 5 | On refuse avec un message rapide | Le message lu chez l'appelant | ✅ |
 | 6 | Le même numéro insiste (4 appels sans réponse) | L'anti-harcèlement | ✅ |
-| 7 | (option) Appel à 19h | La plage horaire | 🚧 simuler l'heure |
+| 7 | (option) Appel à 19h | La plage horaire (*Paramètres* → *Mode démo* → *Simuler l'heure*) | ✅ |
 
 ### P0 : bloquant pour la démo
 
 | Tâche                                                                         | Pourquoi                                                             | Où                    |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------- |
 | Écran Agenda (ou bouton « données de démo » qui crée un rendez-vous en cours) | Sinon rendez-vous et vacances ne se montrent qu'en modifiant le code | `Services.calendrier` |
-| Tester la redirection vers un collègue (302 → 500)                            | Jamais vérifiée avec Asterisk                                        | —                     |
 | Lancer une fois sur Android (émulateur) | La cible est le téléphone ; tout n'a été testé que dans Chrome | [Lancer sur Android](#lancer-sur-android) |
 
 ### P1 : rend la démo plus convaincante
 
 | Tâche | Pourquoi | Où |
 |---|---|---|
-| Écran Règles (lister, activer, créer) | Créer une règle en direct pendant la démo | `Services.regles` |
-| Simuler l'heure (mode démo) | Montrer « hors horaires » en pleine journée | `GestionnaireAppels` accepte déjà une `horloge` |
 | Choisir qui décide après 10 s | Le `Dial(…,10)` d'Asterisk envoie sur la messagerie avant la règle « sonner 20 s » de l'appli | `extensions.conf` (`_[45]XX`) |
 | Seuil anti-harcèlement : 3 pour la démo ou 10 ? | Décider et l'écrire | `services.dart` |
 

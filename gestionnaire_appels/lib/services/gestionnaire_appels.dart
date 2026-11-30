@@ -106,7 +106,9 @@ class GestionnaireAppels {
   /// Appel sortant (il sera ajouté au journal à la fin de l'appel).
   Future<String> appeler(String numero) async {
     final id = await sip.appeler(numero);
-    _sortants[id] = (normaliserNumero(numero), _horloge());
+    // Heure réelle, comme les appels entrants (AppelEntrant.recuLe) :
+    // le journal ne doit pas afficher l'heure simulée du mode démo.
+    _sortants[id] = (normaliserNumero(numero), DateTime.now());
     return id;
   }
   Future<void> decrocher(String idAppel) => sip.decrocher(idAppel);
