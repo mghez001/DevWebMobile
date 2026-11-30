@@ -46,6 +46,28 @@ class ParametresScreen extends StatelessWidget {
                   },
                 ),
               ),
+              const SizedBox(height: 12),
+              Carte(
+                child: StreamBuilder<List<Regle>>(
+                  stream: Services.regles.surveiller(),
+                  builder: (context, snapshot) {
+                    final actif =
+                        Services.renvoiCollegueActif(snapshot.data ?? const []);
+                    return SwitchListTile(
+                      value: actif,
+                      onChanged: Services.definirRenvoiCollegue,
+                      secondary: Icon(
+                        Icons.phone_forwarded_rounded,
+                        color: actif ? Couleurs.signal : Couleurs.texteDoux,
+                      ),
+                      title: const Text('Renvoyer vers un collègue'),
+                      subtitle: const Text(
+                          'Tous les appels sont renvoyés vers le '
+                          '${Services.numeroCollegue}, sauf les favoris'),
+                    );
+                  },
+                ),
+              ),
               const SizedBox(height: 24),
               const TitreSection('Compte'),
               Carte(
