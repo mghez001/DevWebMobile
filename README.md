@@ -32,12 +32,12 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 
 | Fonctionnalité             | Exemple                                                                         | État                                             | Où                                          |
 | -------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------- |
-| En rendez-vous             | Événement en cours → messagerie + SMS « disponible à {fin} »                    | ✅ moteur · ⏳ aucun écran pour créer un événement | `calendrierCorrespond`, `regleEnRendezVous` |
+| En rendez-vous             | Événement en cours → messagerie + SMS « disponible à {fin} »                    | ✅ moteur · lu dans l'agenda du téléphone (pas encore testé sur Android) | `calendrierCorrespond`, `regleEnRendezVous` |
 | Participant au rendez-vous | L'appelant est dans la réunion en cours                                         | ✅ moteur                                         | `calendrierCorrespond`                      |
 | Jours de la semaine        | « Le week-end → messagerie »                                                    | ✅                                                | `jourCorrespond`                            |
 | Plage horaire              | 18h → 9h → messagerie + SMS                                                     | ✅                                                | `plageCorrespond`, `regleHorsHoraires`      |
 | Vacances                   | Événement « vacances » / « congé » → messagerie + SMS « de retour le {retour} » | ✅                                                | `vacancesCorrespond`, `regleVacances`       |
-| Agenda du téléphone        | Lire le calendrier Android                                                      | ⏳ `device_calendar` déclaré, pas utilisé         | —                                           |
+| Agenda du téléphone        | Lire le calendrier Android                                                      | lecture de l'agenda Android faite · onglet Agenda créé · pas encore testé sur Android         | —                                           |
 
 ### Réponse
 
