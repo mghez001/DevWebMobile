@@ -51,7 +51,7 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 | Messagerie vocale | 302 vers `vm` + compte connecté → `VoiceMail()` | ✅ | `extensions.conf` (`_vm[45]XX`) |
 | Message personnalisé | Variables `{fin}`, `{nom}`, `{retour}` | ✅ | `resoudreTexte` |
 | Rediriger vers un collègue | 302 vers un autre numéro (interrupteur *Paramètres* → *Renvoyer vers un collègue*, vers le 500) | ✅ | `SipService.rediriger`, `Services.definirRenvoiCollegue` |
-| Sonner puis renvoyer | Sonner 20 s, puis messagerie | ⚠️ court-circuité par le `Dial` de 10 s d'Asterisk | `GestionnaireAppels` (minuteur) |
+| Sonner puis renvoyer | Sonner 20 s (par défaut), puis messagerie : c'est l'appli qui décide, le `Dial` d'Asterisk (60 s) n'est qu'un filet | ✅ | `GestionnaireAppels.sonnerieParDefaut` |
 | Appel répété = urgence | 2ᵉ appel du même numéro en 3 min → sonne | ⏳ | `appelRepeteCorrespond` |
 
 ### Interface
@@ -208,7 +208,6 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 
 | Tâche | Pourquoi | Où |
 |---|---|---|
-| Choisir qui décide après 10 s | Le `Dial(…,10)` d'Asterisk envoie sur la messagerie avant la règle « sonner 20 s » de l'appli | `extensions.conf` (`_[45]XX`) |
 | Seuil anti-harcèlement : 3 pour la démo ou 10 ? | Décider et l'écrire | `services.dart` |
 
 ### P2 : si le temps le permet
