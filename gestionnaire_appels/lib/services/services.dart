@@ -91,4 +91,28 @@ class Services {
       action: ActionRegle(type: TypeAction.messagerie),
     ));
   }
+
+  // ------------------------------------------------------------------
+  //  Renvoi vers un collègue = une règle utilisateur « tous → 500 ».
+  //  L'appli répond 302 avec « Contact: <sip:500@serveur> » et Asterisk
+  //  fait sonner le 500. Priorité 1 : testée avant « Hors horaires » (20)
+  //  et « Ne pas déranger » (100), car le moteur commence par la plus petite.
+  // ------------------------------------------------------------------
+
+  static const idRenvoiCollegue = 'renvoi-collegue';
+  static const numeroCollegue = '500';
+
+  static bool renvoiCollegueActif(List<Regle> liste) =>
+      liste.any((r) => r.id == idRenvoiCollegue);
+
+  static Future<void> definirRenvoiCollegue(bool actif) {
+    if (!actif) return regles.supprimer(idRenvoiCollegue);
+    return regles.enregistrer(const Regle(
+      id: idRenvoiCollegue,
+      nom: 'Renvoi vers le collègue ($numeroCollegue)',
+      priorite: 1,
+      condition: ConditionRegle(),
+      action: ActionRegle(type: TypeAction.rediriger, cible: numeroCollegue),
+    ));
+  }
 }
