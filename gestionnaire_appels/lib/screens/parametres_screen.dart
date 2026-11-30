@@ -73,6 +73,9 @@ class ParametresScreen extends StatelessWidget {
               const TitreSection('Règles'),
               const _ListeRegles(),
               const SizedBox(height: 24),
+              const TitreSection('Mode démo'),
+              const _ModeDemo(),
+              const SizedBox(height: 24),
               const TitreSection('Compte'),
               Carte(
                 child: ListenableBuilder(
@@ -163,6 +166,84 @@ class _ListeRegles extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Simuler l'heure : montrer « hors horaires » ou « le week-end » en pleine
+/// journée. Seul le moteur de règles voit l'heure simulée.
+class _ModeDemo extends StatelessWidget {
+  const _ModeDemo();
+
+  static const _jours = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+  Future<void> _choisirHeure(BuildContext context) async {
+    final m = Services.maintenant();
+    final choix = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: m.hour, minute: m.minute),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (choix == null) return;
+    Services.simulerHeure(Heure(choix.hour, choix.minute), jour: m.weekday);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Carte(
+      child: ValueListenableBuilder<Duration?>(
+        valueListenable: Services.decalageHeure,
+        builder: (context, decalage, _) {
+          final actif = decalage != null;
+          final m = Services.maintenant();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile(
+                value: actif,
+                onChanged: (oui) => oui
+                    ? Services.simulerHeure(const Heure(19, 0))
+                    : Services.heureReelle(),
+                secondary: Icon(
+                  Icons.schedule_rounded,
+                  color: actif ? Couleurs.signal : Couleurs.texteDoux,
+                ),
+                title: const Text('Simuler l’heure'),
+                subtitle: const Text(
+                    'Les règles se comportent comme s’il était l’heure choisie '
+                    '(le journal garde l’heure réelle)'),
+              ),
+              if (actif)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (var j = 1; j <= 7; j++)
+                        PuceFiltre(
+                          libelle: _jours[j - 1],
+                          actif: m.weekday == j,
+                          onTap: () => Services.simulerHeure(
+                              Heure(m.hour, m.minute),
+                              jour: j),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: () => _choisirHeure(context),
+                        icon: const Icon(Icons.edit_rounded, size: 16),
+                        label: Text('${Heure(m.hour, m.minute)}'),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           );
         },
