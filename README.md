@@ -140,27 +140,12 @@ Toujours : **onglet 1 = 400** (celui qui reçoit), **onglet 2 = 500** (celui qui
 
 ### Lancer sur Android
 
-⏳ **Jamais testé** : la cible du projet est le téléphone, mais tout a été développé dans Chrome.
-Voici ce qu'il faudra faire (à mettre à jour après le premier essai).
+✅ L'appli se compile et s'installe sur un téléphone réel
 
-**1. Un appareil** : un émulateur (Android Studio → *Device Manager*) ou un vrai téléphone en
-mode développeur. Vérifier avec `flutter devices`, puis :
+**1. Prérequis** : Android Studio avec le SDK, *Command-line Tools* et *Platform-Tools* (*SDK Manager* → *SDK Tools*).
+`flutter doctor` doit afficher « Android toolchain » en vert.
 
-```bash
-./lancer.sh                       # Asterisk (l'appli web peut rester ouverte en parallèle)
-flutter run -d <id-de-l-appareil> # dans un 2e terminal, depuis gestionnaire_appels/
-```
-
-**2. L'adresse du serveur** : `127.0.0.1` désigne le téléphone lui-même, pas le PC.
-Au démarrage, changer l'IP dans *Paramètres* → *Serveur SIP* :
-
-| Appareil | IP du serveur |
-|---|---|
-| Émulateur Android | `10.0.2.2` (alias du PC hôte) |
-| Vrai téléphone | IP du PC sur le même réseau (`ip a`). eduroam isole les appareils entre eux : passer par le partage de connexion du téléphone |
-
-**3. Le manifeste** (`android/app/src/main/AndroidManifest.xml`) ne déclare aujourd'hui que
-`READ_CONTACTS` et `READ_CALENDAR`. Il manque très probablement :
+**2. Manifeste** : dans `android/app/src/main/AndroidManifest.xml`, ajouter avant `<application>` :
 
 ```xml
 <uses-permission android:name="android.permission.INTERNET"/>
@@ -169,15 +154,30 @@ Au démarrage, changer l'IP dans *Paramètres* → *Serveur SIP* :
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 ```
 
-et, si la connexion `ws://` (non chiffrée) est refusée, `android:usesCleartextTraffic="true"`
-sur la balise `<application>`.
+et sur la balise `<application>` : `android:usesCleartextTraffic="true"` (l'appli se connecte en `ws://`,
+bloqué par défaut sur Android).
 
-**4. Le micro de l'émulateur** est coupé par défaut : *Extended controls* (`…`) → *Microphone* →
-activer *Virtual microphone uses host audio input*.
+**3. Lancer** (depuis `gestionnaire_appels/`) :
 
-**Points à vérifier au premier essai** : la connexion SIP (indicateur dans *Paramètres*), un appel
-vers le `100` (écho : micro et audio RTP à travers le NAT de l'émulateur), l'écran d'appel entrant,
-puis un appel entre l'émulateur (400) et un onglet Chrome (500).
+```bash
+# Émulateur
+flutter emulators --launch <id>
+flutter run -d emulator-5554
+
+# Téléphone réel : débogage sans fil (Options développeur → Débogage sans fil → code d'association)
+adb pair <IP>:<PORT_ASSOCIATION>      # saisir le code à 6 chiffres
+adb connect <IP>:<PORT_CONNEXION>     # autre port, affiché sur l'écran principal du débogage sans fil
+flutter devices
+flutter run -d <id-du-téléphone>
+```
+
+`adb` est dans `~/Android/Sdk/platform-tools/`. Le premier build est très long (5 à 20 min : Gradle télécharge SDK, NDK, CMake).
+Si Gradle plante (`daemon disappeared`, manque de RAM) : `echo 'org.gradle.jvmargs=-Xmx2G' >> ~/.gradle/gradle.properties`.
+Sur le téléphone, la confirmation d'installation n'est affichée que 10 s : valider tout de suite
+(sinon `INSTALL_FAILED_USER_RESTRICTED`).
+
+**4. Adresse du serveur** : changer l'IP dans *Paramètres* → *Serveur SIP*, `127.0.0.1` désignant l'appareil lui-même.
+Émulateur : `10.0.2.2`. Téléphone : IP du PC sur le même Wi-Fi (`hostname -I`, la `192.168.x.x`).
 
 ## Reste à faire : cibler la démo
 
