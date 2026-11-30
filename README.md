@@ -24,7 +24,7 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 | Contacts bloqués    | Groupe « Bloqué » → messagerie                           | ✅                          | `reglesSysteme`                              |
 | Numéros masqués     | Annonce « les appels masqués ne sont pas acceptés »      | ✅                          | `reglesSysteme` + extension `annonce-masque` |
 | Démarchage          | Préfixes ARCEP (0162, 0163, 0270…) → messagerie          | ✅                          | `regleNumerosIndesirables`                   |
-| Anti-harcèlement    | Trop d'appels sans réponse en 30 min → bloqué 2 h        | ✅ seuil à 3 pour les tests | `reglesSysteme`                              |
+| Anti-harcèlement    | Trop d'appels sans réponse en 30 min → bloqué 2 h        | ✅ seuil à 3                 | `reglesSysteme`                              |
 | Règles par appelant | « Les inconnus → messagerie », « groupe pro → collègue » | ✅                          | `appelantCorrespond`                         |
 | Déjà en ligne       | 2ᵉ appel pendant une communication → occupé (486)        | ⏳                          | `reglesSysteme`                              |
 
@@ -208,7 +208,6 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 
 | Tâche | Pourquoi | Où |
 |---|---|---|
-| Seuil anti-harcèlement : 3 pour la démo ou 10 ? | Décider et l'écrire | `services.dart` |
 
 ### P2 : si le temps le permet
 
@@ -489,7 +488,7 @@ Toutes sont **chargées par défaut** dans `services.dart` (sauf Ne pas dérange
 
 Le constructeur de `MoteurDeRegles` permet d'ajuster l'anti-harcèlement :
 `seuilHarcelement` (10), `fenetreHarcelement` (30 min), `dureeBlocageHarcelement` (2 h).
-⚠️ Dans `services.dart`, le seuil est **abaissé à 3** pour les tests (décision à prendre pour la démo).
+Dans `services.dart`, le seuil est fixé à **3** (décision d'équipe) : au 4ᵉ appel sans réponse en 30 min, messagerie + blocage 2 h. On peut ainsi le montrer en démo sans appeler 11 fois.
 
 ### Ajouter un nouveau critère
 

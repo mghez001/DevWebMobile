@@ -44,8 +44,10 @@ class Services {
     calendrier: calendrier,
     journal: journal,
     messages: messages,
-    // ⚠️ Seuil abaissé à 3 pour tester l'anti-harcèlement facilement.
-    //    Remettre const MoteurDeRegles() (10 appels) pour la version finale.
+    // Anti-harcèlement : seuil fixé à 3 (décision d'équipe, 30/11/2026).
+    // Au 4ᵉ appel sans réponse en 30 min → messagerie + blocage 2 h.
+    // 3 plutôt que 10 (valeur par défaut du moteur) : on peut le montrer
+    // en démo sans appeler 11 fois.
     moteur: const MoteurDeRegles(seuilHarcelement: 3),
     // Le moteur décide avec l'heure simulée (mode démo), voir plus bas.
     horloge: maintenant,
