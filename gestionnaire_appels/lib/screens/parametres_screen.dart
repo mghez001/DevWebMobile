@@ -4,6 +4,7 @@ import '../models/modeles.dart';
 import '../services/services.dart';
 import '../theme.dart';
 import '../widgets/en_tete_page.dart';
+import 'regle_screen.dart';
 
 /// Paramètres : Ne pas déranger, compte SIP… (d'autres réglages viendront).
 class ParametresScreen extends StatelessWidget {
@@ -69,6 +70,9 @@ class ParametresScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
+              const TitreSection('Règles'),
+              const _ListeRegles(),
+              const SizedBox(height: 24),
               const TitreSection('Compte'),
               Carte(
                 child: ListenableBuilder(
@@ -96,8 +100,7 @@ class ParametresScreen extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
-                  'D’autres réglages arriveront ici : horaires, calendrier, '
-                  'règles personnalisées…',
+                  'D’autres réglages arriveront ici : horaires, calendrier…',
                   style: TextStyle(color: Couleurs.texteDoux, fontSize: 13),
                 ),
               ),
@@ -105,6 +108,65 @@ class ParametresScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Liste des règles de l'utilisateur, dans l'ordre où le moteur les teste.
+/// Interrupteur = activer / couper ; clic = modifier ; bouton = créer.
+class _ListeRegles extends StatelessWidget {
+  const _ListeRegles();
+
+  @override
+  Widget build(BuildContext context) {
+    return Carte(
+      child: StreamBuilder<List<Regle>>(
+        stream: Services.regles.surveiller(),
+        builder: (context, snapshot) {
+          final regles = [...?snapshot.data]
+            ..sort((a, b) => a.priorite.compareTo(b.priorite));
+          return Column(
+            children: [
+              for (final regle in regles) ...[
+                ListTile(
+                  onTap: () => ouvrirRegle(context, regle: regle),
+                  leading: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Couleurs.fond,
+                    child: Text(
+                      '${regle.priorite}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Couleurs.texteDoux,
+                      ),
+                    ),
+                  ),
+                  title: Text(regle.nom),
+                  subtitle: Text(resumeRegle(regle)),
+                  trailing: Switch(
+                    value: regle.active,
+                    onChanged: (actif) => Services.regles
+                        .enregistrer(regle.copyWith(active: actif)),
+                  ),
+                ),
+                const Divider(height: 1, color: Couleurs.trait),
+              ],
+              ListTile(
+                onTap: () => ouvrirRegle(context),
+                leading: const Icon(Icons.add_rounded, color: Couleurs.signal),
+                title: const Text(
+                  'Nouvelle règle',
+                  style: TextStyle(
+                    color: Couleurs.signal,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

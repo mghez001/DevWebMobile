@@ -79,7 +79,7 @@ class Services {
   static const idNePasDeranger = 'ne-pas-deranger';
 
   static bool nePasDerangerActif(List<Regle> liste) =>
-      liste.any((r) => r.id == idNePasDeranger);
+      liste.any((r) => r.id == idNePasDeranger && r.active);
 
   static Future<void> definirNePasDeranger(bool actif) {
     if (!actif) return regles.supprimer(idNePasDeranger);
@@ -103,7 +103,7 @@ class Services {
   static const numeroCollegue = '500';
 
   static bool renvoiCollegueActif(List<Regle> liste) =>
-      liste.any((r) => r.id == idRenvoiCollegue);
+      liste.any((r) => r.id == idRenvoiCollegue && r.active);
 
   static Future<void> definirRenvoiCollegue(bool actif) {
     if (!actif) return regles.supprimer(idRenvoiCollegue);

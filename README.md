@@ -57,7 +57,7 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 ### Interface
 
 ✅ Journal (vrais appels + règle qui a décidé) · ✅ Messages · ✅ Contacts et groupes · ✅ Paramètres
-(Ne pas déranger, compte SIP) · ✅ Clavier · ⏳ écran Règles · ⏳ écran Agenda ·
+(Ne pas déranger, renvoi vers un collègue, compte SIP) · ✅ Clavier · ✅ Règles (dans Paramètres : lister, activer, créer, modifier) · ⏳ écran Agenda ·
 ⏳ **jamais lancé sur Android** (tout est testé dans Chrome)
 
 ## Démarrage rapide
@@ -208,7 +208,6 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 
 | Tâche | Pourquoi | Où |
 |---|---|---|
-| Écran Règles (lister, activer, créer) | Créer une règle en direct pendant la démo | `Services.regles` |
 | Simuler l'heure (mode démo) | Montrer « hors horaires » en pleine journée | `GestionnaireAppels` accepte déjà une `horloge` |
 | Choisir qui décide après 10 s | Le `Dial(…,10)` d'Asterisk envoie sur la messagerie avant la règle « sonner 20 s » de l'appli | `extensions.conf` (`_[45]XX`) |
 | Seuil anti-harcèlement : 3 pour la démo ou 10 ? | Décider et l'écrire | `services.dart` |
