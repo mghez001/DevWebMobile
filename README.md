@@ -195,7 +195,7 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 | 4 | Démarchage (`9400`) puis numéro masqué (`8400`) | Le filtrage | ✅ |
 | 5 | On refuse avec un message rapide | Le message lu chez l'appelant | ✅ |
 | 6 | Le même numéro insiste (4 appels sans réponse) | L'anti-harcèlement | ✅ |
-| 7 | (option) Appel à 19h | La plage horaire | 🚧 simuler l'heure |
+| 7 | (option) Appel à 19h | La plage horaire (*Paramètres* → *Mode démo* → *Simuler l'heure*) | ✅ |
 
 ### P0 : bloquant pour la démo
 
@@ -208,7 +208,6 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 
 | Tâche | Pourquoi | Où |
 |---|---|---|
-| Simuler l'heure (mode démo) | Montrer « hors horaires » en pleine journée | `GestionnaireAppels` accepte déjà une `horloge` |
 | Choisir qui décide après 10 s | Le `Dial(…,10)` d'Asterisk envoie sur la messagerie avant la règle « sonner 20 s » de l'appli | `extensions.conf` (`_[45]XX`) |
 | Seuil anti-harcèlement : 3 pour la démo ou 10 ? | Décider et l'écrire | `services.dart` |
 

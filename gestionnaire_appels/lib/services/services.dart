@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import '../models/modeles.dart';
 import '../repositories/repositories.dart';
 import 'etat_appels.dart';
@@ -45,6 +47,8 @@ class Services {
     // ⚠️ Seuil abaissé à 3 pour tester l'anti-harcèlement facilement.
     //    Remettre const MoteurDeRegles() (10 appels) pour la version finale.
     moteur: const MoteurDeRegles(seuilHarcelement: 3),
+    // Le moteur décide avec l'heure simulée (mode démo), voir plus bas.
+    horloge: maintenant,
   );
 
   /// État affiché par l'interface (appel qui sonne, appel en cours…).
@@ -115,4 +119,32 @@ class Services {
       action: ActionRegle(type: TypeAction.rediriger, cible: numeroCollegue),
     ));
   }
+
+  // ------------------------------------------------------------------
+  //  Mode démo : simuler l'heure.
+  //  On garde un DÉCALAGE par rapport à l'heure réelle : l'heure simulée
+  //  continue donc d'avancer normalement (19:00, 19:01…).
+  //  Seul le moteur de règles l'utilise (plages horaires, jours,
+  //  rendez-vous) ; le journal garde l'heure réelle des appels.
+  // ------------------------------------------------------------------
+
+  /// Décalage appliqué à l'heure réelle (null = heure réelle).
+  static final decalageHeure = ValueNotifier<Duration?>(null);
+
+  /// Heure vue par le moteur de règles (réelle ou simulée).
+  static DateTime maintenant() =>
+      DateTime.now().add(decalageHeure.value ?? Duration.zero);
+
+  /// Fait comme s'il était [heure] le [jour] (1 = lundi … 7 = dimanche)
+  /// de la semaine en cours. [jour] null = aujourd'hui.
+  static void simulerHeure(Heure heure, {int? jour}) {
+    final reel = DateTime.now();
+    final date = reel.add(Duration(days: (jour ?? reel.weekday) - reel.weekday));
+    final cible =
+        DateTime(date.year, date.month, date.day, heure.heures, heure.minutes);
+    decalageHeure.value = cible.difference(reel);
+  }
+
+  /// Revenir à l'heure réelle.
+  static void heureReelle() => decalageHeure.value = null;
 }

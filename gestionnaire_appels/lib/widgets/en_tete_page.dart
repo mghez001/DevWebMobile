@@ -40,6 +40,7 @@ class EnTetePage extends StatelessWidget {
               ],
             ),
           ),
+          const BadgeHeureSimulee(),
           const SizedBox(width: 12),
           const BoutonConnexionSip(),
         ],
@@ -139,6 +140,60 @@ class Carte extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: padding == null ? child : Padding(padding: padding!, child: child),
+    );
+  }
+}
+
+/// Badge orange « 19:02 simulé » dans l'en-tête, seulement en mode démo
+/// (Paramètres → Simuler l'heure). Rafraîchi toutes les 15 s.
+class BadgeHeureSimulee extends StatelessWidget {
+  const BadgeHeureSimulee({super.key});
+
+  static const _jours = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Duration?>(
+      valueListenable: Services.decalageHeure,
+      builder: (context, decalage, _) {
+        if (decalage == null) return const SizedBox.shrink();
+        return StreamBuilder<void>(
+          stream: Stream.periodic(const Duration(seconds: 15)),
+          builder: (context, _) {
+            final m = Services.maintenant();
+            return Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Tooltip(
+                message: 'Heure simulée (Paramètres → Mode démo)',
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: const ShapeDecoration(
+                    color: Couleurs.signal,
+                    shape: StadiumBorder(),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.schedule_rounded,
+                          color: Colors.white, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${_jours[m.weekday - 1]} ${Heure(m.hour, m.minute)}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: chiffresFixes,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
