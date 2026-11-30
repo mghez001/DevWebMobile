@@ -37,7 +37,7 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 | Jours de la semaine        | « Le week-end → messagerie »                                                    | ✅                                                | `jourCorrespond`                            |
 | Plage horaire              | 18h → 9h → messagerie + SMS                                                     | ✅                                                | `plageCorrespond`, `regleHorsHoraires`      |
 | Vacances                   | Événement « vacances » / « congé » → messagerie + SMS « de retour le {retour} » | ✅                                                | `vacancesCorrespond`, `regleVacances`       |
-| Agenda du téléphone        | Lire le calendrier Android                                                      | lecture de l'agenda Android faite · onglet Agenda créé · pas encore testé sur Android         | —                                           |
+| Agenda du téléphone        | Lire le calendrier Android                                                      |  ✅    | —  lecture de l'agenda Android faite · onglet Agenda créé · pas encore testé sur Android                                           |
 
 ### Réponse
 
