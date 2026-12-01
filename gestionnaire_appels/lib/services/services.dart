@@ -1,6 +1,7 @@
 import '../models/modeles.dart';
 import '../repositories/repositories.dart';
 import 'etat_appels.dart';
+import 'exportateur_mcp.dart';
 import 'gestionnaire_appels.dart';
 import 'moteur_regles.dart';
 import 'sip/sip_service.dart';
@@ -47,6 +48,16 @@ class Services {
     moteur: const MoteurDeRegles(seuilHarcelement: 3),
   );
 
+  // MCP : envoie journal, contacts et messages au serveur MCP (s'il tourne)
+  // sur http://<serveur SIP>:8090. Sans serveur MCP, l'appli marche pareil.
+  static final ExportateurMcp exportateurMcp = ExportateurMcp(
+    journal: journal,
+    contacts: contacts,
+    messages: messages,
+    compte: () => sipUa.compte?.utilisateur ?? compteParDefaut.utilisateur,
+    hote: () => sipUa.compte?.serveur ?? compteParDefaut.serveur,
+  );
+
   /// État affiché par l'interface (appel qui sonne, appel en cours…).
   static late final EtatAppels etat;
 
@@ -57,6 +68,8 @@ class Services {
     // Connexion automatique au démarrage avec le compte par défaut
     // (modifiable ensuite avec le bouton rond en haut à droite).
     sip.connecter(compteParDefaut);
+    // MCP : démarre l'envoi des données au serveur MCP.
+    exportateurMcp.demarrer();
   }
 
   /// Compte de test par défaut (serveur Asterisk local).

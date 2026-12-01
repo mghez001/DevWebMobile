@@ -8,6 +8,10 @@
 #   docker exec -it asterisk asterisk -r     (« core reload », puis « exit »)
 #
 # Ctrl+C arrête l'appli ET le serveur Asterisk.
+#
+# Serveur MCP (IA) : il est lancé par Claude Desktop, pas par ce script.
+# Le script le recompile s'il a changé et indique s'il est actif.
+# Pour sauter cette étape : SANS_MCP=1 ./lancer.sh
 set -euo pipefail
 
 DOSSIER="$(cd "$(dirname "$0")" && pwd)"
@@ -104,7 +108,49 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 2. Appli Flutter
+# 2. Serveur MCP (facultatif : rien ici n'empêche l'appli de démarrer)
+# ---------------------------------------------------------------------------
+# Claude Desktop lance lui-même serveur_mcp.exe ; on se contente de le
+# recompiler quand son code (ou les modèles qu'il réutilise) a changé.
+DOSSIER_MCP="$DOSSIER/serveur_mcp"
+EXE_MCP="$DOSSIER_MCP/serveur_mcp.exe"
+
+preparer_mcp() {
+  [ -d "$DOSSIER_MCP" ] || return 0
+  if ! command -v dart >/dev/null 2>&1; then
+    echo "==> MCP : commande « dart » introuvable, serveur MCP non recompilé."
+    return 0
+  fi
+  # Recompiler si l'exécutable manque ou si une source est plus récente.
+  if [ -f "$EXE_MCP" ] && [ -z "$(find "$DOSSIER_MCP/bin" "$DOSSIER_MCP/src" \
+        "$DOSSIER_MCP/pubspec.yaml" "$DOSSIER/lib/models" \
+        -newer "$EXE_MCP" 2>/dev/null | head -n1)" ]; then
+    echo "==> MCP : serveur à jour."
+    return 0
+  fi
+  echo "==> MCP : compilation du serveur (le code a changé)…"
+  if (cd "$DOSSIER_MCP" && dart pub get >/dev/null \
+        && dart compile exe bin/serveur_mcp.dart -o serveur_mcp.exe >/dev/null); then
+    echo "==> MCP : serveur compilé. Redémarrez Claude Desktop pour l'utiliser."
+  else
+    echo "==> MCP : échec de la compilation (Claude Desktop utilise peut-être"
+    echo "    l'ancien serveur : quittez-le puis relancez ce script)."
+    echo "    L'appli démarre quand même."
+  fi
+}
+
+if [ "${SANS_MCP:-0}" != 1 ]; then
+  preparer_mcp || true
+  if (exec 3<>/dev/tcp/127.0.0.1/8090) 2>/dev/null; then
+    echo "==> MCP : serveur actif sur le port 8090 (Claude Desktop est branché)."
+  else
+    echo "==> MCP : aucun serveur sur le port 8090. Pour utiliser l'IA, ouvrez"
+    echo "    Claude Desktop (il démarre le serveur MCP) ; l'appli s'y connectera seule."
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# 3. Appli Flutter
 # ---------------------------------------------------------------------------
 cd "$DOSSIER"
 flutter pub get

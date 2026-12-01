@@ -41,6 +41,7 @@ dependencies:
   flutter_webrtc: ^1.6.3
   flutter_contacts: ^1.1.9+2
   device_calendar: ^4.3.3
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:
