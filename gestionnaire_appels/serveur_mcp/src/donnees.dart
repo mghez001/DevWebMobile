@@ -91,26 +91,45 @@ class DemandeBlocage {
 // ---------------------------------------------------------------------
 
 class Donnees {
-  final Map<String, EtatCompte> _parCompte = {};
+  /// Un état par onglet de l'appli (clé : identifiant envoyé par l'appli).
+  /// Un onglet qui change de compte remplace donc son propre état, sans
+  /// écraser celui d'un autre onglet.
+  final Map<String, EtatCompte> _parInstance = {};
   final List<DemandeBlocage> demandesBlocage = [];
+
+  /// L'appli renvoie tout toutes les 30 s (60 s si l'onglet est en
+  /// arrière-plan) : passé ce délai, l'onglet est considéré comme fermé.
+  static const oubliApres = Duration(minutes: 3);
 
   void mettreAJour(Map<String, Object?> json) {
     final etat = EtatCompte.depuisJson(json);
-    _parCompte[etat.compte] = etat;
+    // Ancienne appli sans identifiant d'onglet : rangement par compte.
+    final instance = json['instance'] as String? ?? 'compte-${etat.compte}';
+    _parInstance[instance] = etat;
   }
 
-  List<String> get comptes => _parCompte.keys.toList()..sort();
+  /// Onglets encore vivants, du plus récent au plus ancien.
+  List<EtatCompte> get _actifs {
+    final maintenant = DateTime.now();
+    _parInstance
+        .removeWhere((_, e) => maintenant.difference(e.recuLe) > oubliApres);
+    return _parInstance.values.toList()
+      ..sort((a, b) => b.recuLe.compareTo(a.recuLe));
+  }
+
+  List<String> get comptes => {for (final e in _actifs) e.compte}.toList()
+    ..sort();
 
   /// État du compte demandé ; sans précision : le 400, sinon le plus récent.
+  /// Si deux onglets utilisent le même compte : le dernier à avoir envoyé.
   EtatCompte? etat(String? compte) {
+    final actifs = _actifs;
     if (compte != null && compte.trim().isNotEmpty) {
-      return _parCompte[normaliserNumero(compte)];
+      final c = normaliserNumero(compte);
+      return actifs.where((e) => e.compte == c).firstOrNull;
     }
-    if (_parCompte.isEmpty) return null;
-    return _parCompte['400'] ??
-        (_parCompte.values.toList()
-              ..sort((a, b) => b.recuLe.compareTo(a.recuLe)))
-            .first;
+    if (actifs.isEmpty) return null;
+    return actifs.where((e) => e.compte == '400').firstOrNull ?? actifs.first;
   }
 
   DemandeBlocage demanderBlocage({

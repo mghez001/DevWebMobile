@@ -60,6 +60,7 @@ class Services {
     journal: journal,
     contacts: contacts,
     messages: messages,
+    connexion: sip.etatConnexion,
     compte: () => sipUa.compte?.utilisateur ?? compteParDefaut.utilisateur,
     hote: () => sipUa.compte?.serveur ?? compteParDefaut.serveur,
   );
