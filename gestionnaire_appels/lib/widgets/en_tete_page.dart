@@ -297,6 +297,9 @@ class _DialogueConnexionState extends State<_DialogueConnexion> {
   late final _compteCtrl = TextEditingController(text: _compte);
   late final _mdpCtrl = TextEditingController(text: _motDePasse);
 
+  /// Case « Afficher le mot de passe » cochée ?
+  bool _voirMdp = false;
+
   @override
   void dispose() {
     _ipCtrl.dispose();
@@ -375,12 +378,31 @@ class _DialogueConnexionState extends State<_DialogueConnexion> {
                       child: TextField(
                         controller: _mdpCtrl,
                         enabled: !connecte,
-                        obscureText: true,
+                        obscureText: !_voirMdp,
                         decoration:
                             champ('Mot de passe', icone: Icons.lock_outline_rounded),
                       ),
                     ),
                   ],
+                ),
+                // Case à cocher sous le mot de passe, alignée à droite.
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => _voirMdp = !_voirMdp),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(
+                          value: _voirMdp,
+                          onChanged: (v) => setState(() => _voirMdp = v ?? false),
+                        ),
+                        const Text('Afficher le mot de passe'),
+                        const SizedBox(width: 8),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),

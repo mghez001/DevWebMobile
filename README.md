@@ -24,7 +24,7 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 | Contacts bloqués    | Groupe « Bloqué » → messagerie                           | ✅                          | `reglesSysteme`                              |
 | Numéros masqués     | Annonce « les appels masqués ne sont pas acceptés »      | ✅                          | `reglesSysteme` + extension `annonce-masque` |
 | Démarchage          | Préfixes ARCEP (0162, 0163, 0270…) → messagerie          | ✅                          | `regleNumerosIndesirables`                   |
-| Anti-harcèlement    | Trop d'appels sans réponse en 30 min → bloqué 2 h        | ✅ seuil à 3 pour les tests | `reglesSysteme`                              |
+| Anti-harcèlement    | Trop d'appels sans réponse en 30 min → bloqué 2 h        | ✅ seuil à 3                 | `reglesSysteme`                              |
 | Règles par appelant | « Les inconnus → messagerie », « groupe pro → collègue » | ✅                          | `appelantCorrespond`                         |
 | Déjà en ligne       | 2ᵉ appel pendant une communication → occupé (486)        | ⏳                          | `reglesSysteme`                              |
 
@@ -32,12 +32,12 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 
 | Fonctionnalité             | Exemple                                                                         | État                                             | Où                                          |
 | -------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------- |
-| En rendez-vous             | Événement en cours → messagerie + SMS « disponible à {fin} »                    | ✅ moteur · ⏳ aucun écran pour créer un événement | `calendrierCorrespond`, `regleEnRendezVous` |
+| En rendez-vous             | Événement en cours → messagerie + SMS « disponible à {fin} »                    | ✅ moteur · lu dans l'agenda du téléphone (pas encore testé sur Android) | `calendrierCorrespond`, `regleEnRendezVous` |
 | Participant au rendez-vous | L'appelant est dans la réunion en cours                                         | ✅ moteur                                         | `calendrierCorrespond`                      |
 | Jours de la semaine        | « Le week-end → messagerie »                                                    | ✅                                                | `jourCorrespond`                            |
 | Plage horaire              | 18h → 9h → messagerie + SMS                                                     | ✅                                                | `plageCorrespond`, `regleHorsHoraires`      |
 | Vacances                   | Événement « vacances » / « congé » → messagerie + SMS « de retour le {retour} » | ✅                                                | `vacancesCorrespond`, `regleVacances`       |
-| Agenda du téléphone        | Lire le calendrier Android                                                      | ⏳ `device_calendar` déclaré, pas utilisé         | —                                           |
+| Agenda du téléphone        | Lire le calendrier Android                                                      |  ✅  lecture de l'agenda Android faite · onglet Agenda créé · pas encore testé sur Android                          | CalendrierRepositoryTelephone, AgendaScreen       |
 
 ### Réponse
 
@@ -51,7 +51,7 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 | Messagerie vocale | 302 vers `vm` + compte connecté → `VoiceMail()` | ✅ | `extensions.conf` (`_vm[45]XX`) |
 | Message personnalisé | Variables `{fin}`, `{nom}`, `{retour}` | ✅ | `resoudreTexte` |
 | Rediriger vers un collègue | 302 vers un autre numéro (interrupteur *Paramètres* → *Renvoyer vers un collègue*, vers le 500) | ✅ | `SipService.rediriger`, `Services.definirRenvoiCollegue` |
-| Sonner puis renvoyer | Sonner 20 s, puis messagerie | ⚠️ court-circuité par le `Dial` de 10 s d'Asterisk | `GestionnaireAppels` (minuteur) |
+| Sonner puis renvoyer | Sonner 20 s (par défaut), puis messagerie : c'est l'appli qui décide, le `Dial` d'Asterisk (60 s) n'est qu'un filet | ✅ | `GestionnaireAppels.sonnerieParDefaut` |
 | Appel répété = urgence | 2ᵉ appel du même numéro en 3 min → sonne | ⏳ | `appelRepeteCorrespond` |
 
 ### Interface
@@ -140,27 +140,12 @@ Toujours : **onglet 1 = 400** (celui qui reçoit), **onglet 2 = 500** (celui qui
 
 ### Lancer sur Android
 
-⏳ **Jamais testé** : la cible du projet est le téléphone, mais tout a été développé dans Chrome.
-Voici ce qu'il faudra faire (à mettre à jour après le premier essai).
+✅ L'appli se compile et s'installe sur un téléphone réel
 
-**1. Un appareil** : un émulateur (Android Studio → *Device Manager*) ou un vrai téléphone en
-mode développeur. Vérifier avec `flutter devices`, puis :
+**1. Prérequis** : Android Studio avec le SDK, *Command-line Tools* et *Platform-Tools* (*SDK Manager* → *SDK Tools*).
+`flutter doctor` doit afficher « Android toolchain » en vert.
 
-```bash
-./lancer.sh                       # Asterisk (l'appli web peut rester ouverte en parallèle)
-flutter run -d <id-de-l-appareil> # dans un 2e terminal, depuis gestionnaire_appels/
-```
-
-**2. L'adresse du serveur** : `127.0.0.1` désigne le téléphone lui-même, pas le PC.
-Au démarrage, changer l'IP dans *Paramètres* → *Serveur SIP* :
-
-| Appareil | IP du serveur |
-|---|---|
-| Émulateur Android | `10.0.2.2` (alias du PC hôte) |
-| Vrai téléphone | IP du PC sur le même réseau (`ip a`). eduroam isole les appareils entre eux : passer par le partage de connexion du téléphone |
-
-**3. Le manifeste** (`android/app/src/main/AndroidManifest.xml`) ne déclare aujourd'hui que
-`READ_CONTACTS` et `READ_CALENDAR`. Il manque très probablement :
+**2. Manifeste** : dans `android/app/src/main/AndroidManifest.xml`, ajouter avant `<application>` :
 
 ```xml
 <uses-permission android:name="android.permission.INTERNET"/>
@@ -169,15 +154,30 @@ Au démarrage, changer l'IP dans *Paramètres* → *Serveur SIP* :
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 ```
 
-et, si la connexion `ws://` (non chiffrée) est refusée, `android:usesCleartextTraffic="true"`
-sur la balise `<application>`.
+et sur la balise `<application>` : `android:usesCleartextTraffic="true"` (l'appli se connecte en `ws://`,
+bloqué par défaut sur Android).
 
-**4. Le micro de l'émulateur** est coupé par défaut : *Extended controls* (`…`) → *Microphone* →
-activer *Virtual microphone uses host audio input*.
+**3. Lancer** (depuis `gestionnaire_appels/`) :
 
-**Points à vérifier au premier essai** : la connexion SIP (indicateur dans *Paramètres*), un appel
-vers le `100` (écho : micro et audio RTP à travers le NAT de l'émulateur), l'écran d'appel entrant,
-puis un appel entre l'émulateur (400) et un onglet Chrome (500).
+```bash
+# Émulateur
+flutter emulators --launch <id>
+flutter run -d emulator-5554
+
+# Téléphone réel : débogage sans fil (Options développeur → Débogage sans fil → code d'association)
+adb pair <IP>:<PORT_ASSOCIATION>      # saisir le code à 6 chiffres
+adb connect <IP>:<PORT_CONNEXION>     # autre port, affiché sur l'écran principal du débogage sans fil
+flutter devices
+flutter run -d <id-du-téléphone>
+```
+
+`adb` est dans `~/Android/Sdk/platform-tools/`. Le premier build est très long (5 à 20 min : Gradle télécharge SDK, NDK, CMake).
+Si Gradle plante (`daemon disappeared`, manque de RAM) : `echo 'org.gradle.jvmargs=-Xmx2G' >> ~/.gradle/gradle.properties`.
+Sur le téléphone, la confirmation d'installation n'est affichée que 10 s : valider tout de suite
+(sinon `INSTALL_FAILED_USER_RESTRICTED`).
+
+**4. Adresse du serveur** : changer l'IP dans *Paramètres* → *Serveur SIP*, `127.0.0.1` désignant l'appareil lui-même.
+Émulateur : `10.0.2.2`. Téléphone : IP du PC sur le même Wi-Fi (`hostname -I`, la `192.168.x.x`).
 
 ## Reste à faire : cibler la démo
 
@@ -208,8 +208,6 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 
 | Tâche | Pourquoi | Où |
 |---|---|---|
-| Choisir qui décide après 10 s | Le `Dial(…,10)` d'Asterisk envoie sur la messagerie avant la règle « sonner 20 s » de l'appli | `extensions.conf` (`_[45]XX`) |
-| Seuil anti-harcèlement : 3 pour la démo ou 10 ? | Décider et l'écrire | `services.dart` |
 
 ### P2 : si le temps le permet
 
@@ -490,7 +488,7 @@ Toutes sont **chargées par défaut** dans `services.dart` (sauf Ne pas dérange
 
 Le constructeur de `MoteurDeRegles` permet d'ajuster l'anti-harcèlement :
 `seuilHarcelement` (10), `fenetreHarcelement` (30 min), `dureeBlocageHarcelement` (2 h).
-⚠️ Dans `services.dart`, le seuil est **abaissé à 3** pour les tests (décision à prendre pour la démo).
+Dans `services.dart`, le seuil est fixé à **3** (décision d'équipe) : au 4ᵉ appel sans réponse en 30 min, messagerie + blocage 2 h. On peut ainsi le montrer en démo sans appeler 11 fois.
 
 ### Ajouter un nouveau critère
 
