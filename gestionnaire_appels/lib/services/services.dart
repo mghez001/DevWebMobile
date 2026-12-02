@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import '../models/modeles.dart';
 import '../repositories/repositories.dart';
 import 'etat_appels.dart';
@@ -43,9 +45,13 @@ class Services {
     calendrier: calendrier,
     journal: journal,
     messages: messages,
-    // ⚠️ Seuil abaissé à 3 pour tester l'anti-harcèlement facilement.
-    //    Remettre const MoteurDeRegles() (10 appels) pour la version finale.
+    // Anti-harcèlement : seuil fixé à 3 (décision d'équipe, 30/11/2026).
+    // Au 4ᵉ appel sans réponse en 30 min → messagerie + blocage 2 h.
+    // 3 plutôt que 10 (valeur par défaut du moteur) : on peut le montrer
+    // en démo sans appeler 11 fois.
     moteur: const MoteurDeRegles(seuilHarcelement: 3),
+    // Le moteur décide avec l'heure simulée (mode démo), voir plus bas.
+    horloge: maintenant,
   );
 
   // MCP : envoie journal, contacts et messages au serveur MCP (s'il tourne)
@@ -92,7 +98,7 @@ class Services {
   static const idNePasDeranger = 'ne-pas-deranger';
 
   static bool nePasDerangerActif(List<Regle> liste) =>
-      liste.any((r) => r.id == idNePasDeranger);
+      liste.any((r) => r.id == idNePasDeranger && r.active);
 
   static Future<void> definirNePasDeranger(bool actif) {
     if (!actif) return regles.supprimer(idNePasDeranger);
@@ -104,4 +110,56 @@ class Services {
       action: ActionRegle(type: TypeAction.messagerie),
     ));
   }
+
+  // ------------------------------------------------------------------
+  //  Renvoi vers un collègue = une règle utilisateur « tous → 500 ».
+  //  L'appli répond 302 avec « Contact: <sip:500@serveur> » et Asterisk
+  //  fait sonner le 500. Priorité 1 : testée avant « Hors horaires » (20)
+  //  et « Ne pas déranger » (100), car le moteur commence par la plus petite.
+  // ------------------------------------------------------------------
+
+  static const idRenvoiCollegue = 'renvoi-collegue';
+  static const numeroCollegue = '500';
+
+  static bool renvoiCollegueActif(List<Regle> liste) =>
+      liste.any((r) => r.id == idRenvoiCollegue && r.active);
+
+  static Future<void> definirRenvoiCollegue(bool actif) {
+    if (!actif) return regles.supprimer(idRenvoiCollegue);
+    return regles.enregistrer(const Regle(
+      id: idRenvoiCollegue,
+      nom: 'Renvoi vers le collègue ($numeroCollegue)',
+      priorite: 1,
+      condition: ConditionRegle(),
+      action: ActionRegle(type: TypeAction.rediriger, cible: numeroCollegue),
+    ));
+  }
+
+  // ------------------------------------------------------------------
+  //  Mode démo : simuler l'heure.
+  //  On garde un DÉCALAGE par rapport à l'heure réelle : l'heure simulée
+  //  continue donc d'avancer normalement (19:00, 19:01…).
+  //  Seul le moteur de règles l'utilise (plages horaires, jours,
+  //  rendez-vous) ; le journal garde l'heure réelle des appels.
+  // ------------------------------------------------------------------
+
+  /// Décalage appliqué à l'heure réelle (null = heure réelle).
+  static final decalageHeure = ValueNotifier<Duration?>(null);
+
+  /// Heure vue par le moteur de règles (réelle ou simulée).
+  static DateTime maintenant() =>
+      DateTime.now().add(decalageHeure.value ?? Duration.zero);
+
+  /// Fait comme s'il était [heure] le [jour] (1 = lundi … 7 = dimanche)
+  /// de la semaine en cours. [jour] null = aujourd'hui.
+  static void simulerHeure(Heure heure, {int? jour}) {
+    final reel = DateTime.now();
+    final date = reel.add(Duration(days: (jour ?? reel.weekday) - reel.weekday));
+    final cible =
+        DateTime(date.year, date.month, date.day, heure.heures, heure.minutes);
+    decalageHeure.value = cible.difference(reel);
+  }
+
+  /// Revenir à l'heure réelle.
+  static void heureReelle() => decalageHeure.value = null;
 }

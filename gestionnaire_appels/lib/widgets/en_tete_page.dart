@@ -40,6 +40,7 @@ class EnTetePage extends StatelessWidget {
               ],
             ),
           ),
+          const BadgeHeureSimulee(),
           const SizedBox(width: 12),
           const BoutonConnexionSip(),
         ],
@@ -143,6 +144,60 @@ class Carte extends StatelessWidget {
   }
 }
 
+/// Badge orange « 19:02 simulé » dans l'en-tête, seulement en mode démo
+/// (Paramètres → Simuler l'heure). Rafraîchi toutes les 15 s.
+class BadgeHeureSimulee extends StatelessWidget {
+  const BadgeHeureSimulee({super.key});
+
+  static const _jours = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Duration?>(
+      valueListenable: Services.decalageHeure,
+      builder: (context, decalage, _) {
+        if (decalage == null) return const SizedBox.shrink();
+        return StreamBuilder<void>(
+          stream: Stream.periodic(const Duration(seconds: 15)),
+          builder: (context, _) {
+            final m = Services.maintenant();
+            return Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Tooltip(
+                message: 'Heure simulée (Paramètres → Mode démo)',
+                child: Container(
+                  height: 48,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: const ShapeDecoration(
+                    color: Couleurs.signal,
+                    shape: StadiumBorder(),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.schedule_rounded,
+                          color: Colors.white, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${_jours[m.weekday - 1]} ${Heure(m.hour, m.minute)}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: chiffresFixes,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
 // =====================================================================
 //  Connexion SIP : bouton rond + fenêtre
 // =====================================================================
@@ -154,7 +209,8 @@ class Carte extends StatelessWidget {
       EtatConnexion.deconnecte => (Couleurs.texteDoux, 'Déconnecté'),
     };
 
-/// Bouton rond en haut à droite, avec une pastille de couleur selon l'état.
+/// Bouton en haut à droite : numéro du compte connecté (ex. « 400 »)
+/// + pastille de couleur selon l'état de la connexion.
 class BoutonConnexionSip extends StatelessWidget {
   const BoutonConnexionSip({super.key});
 
@@ -164,37 +220,49 @@ class BoutonConnexionSip extends StatelessWidget {
       listenable: Services.etat,
       builder: (context, _) {
         final (couleur, texte) = etatConnexionAffiche(Services.etat.connexion);
+        // Numéro du compte utilisé (ex. « 400 »), affiché à côté de l'icône.
+        final numero = Services.sip.compte?.utilisateur;
         return Tooltip(
-          message: 'Serveur SIP : $texte',
+          message: numero == null
+              ? 'Serveur SIP : $texte'
+              : 'Compte $numero · Serveur SIP : $texte',
           child: Material(
             color: Couleurs.surface,
-            shape: const CircleBorder(side: BorderSide(color: Couleurs.trait)),
+            shape: const StadiumBorder(side: BorderSide(color: Couleurs.trait)),
             child: InkWell(
-              customBorder: const CircleBorder(),
+              customBorder: const StadiumBorder(),
               onTap: () => ouvrirConnexionSip(context),
               child: SizedBox(
-                width: 48,
                 height: 48,
-                child: Stack(
-                  children: [
-                    const Center(
-                      child: Icon(Icons.dns_rounded,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.dns_rounded,
                           color: Couleurs.encre, size: 22),
-                    ),
-                    Positioned(
-                      right: 6,
-                      bottom: 6,
-                      child: Container(
-                        width: 12,
-                        height: 12,
+                      if (numero != null) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          numero,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Couleurs.texte,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 10,
+                        height: 10,
                         decoration: BoxDecoration(
                           color: couleur,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Couleurs.surface, width: 2),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -228,6 +296,9 @@ class _DialogueConnexionState extends State<_DialogueConnexion> {
   late final _ipCtrl = TextEditingController(text: _ip);
   late final _compteCtrl = TextEditingController(text: _compte);
   late final _mdpCtrl = TextEditingController(text: _motDePasse);
+
+  /// Case « Afficher le mot de passe » cochée ?
+  bool _voirMdp = false;
 
   @override
   void dispose() {
@@ -307,12 +378,31 @@ class _DialogueConnexionState extends State<_DialogueConnexion> {
                       child: TextField(
                         controller: _mdpCtrl,
                         enabled: !connecte,
-                        obscureText: true,
+                        obscureText: !_voirMdp,
                         decoration:
                             champ('Mot de passe', icone: Icons.lock_outline_rounded),
                       ),
                     ),
                   ],
+                ),
+                // Case à cocher sous le mot de passe, alignée à droite.
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => _voirMdp = !_voirMdp),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(
+                          value: _voirMdp,
+                          onChanged: (v) => setState(() => _voirMdp = v ?? false),
+                        ),
+                        const Text('Afficher le mot de passe'),
+                        const SizedBox(width: 8),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
