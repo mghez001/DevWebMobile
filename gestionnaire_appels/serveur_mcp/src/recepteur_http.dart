@@ -13,6 +13,7 @@
 /// =====================================================================
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -20,21 +21,35 @@ import 'donnees.dart';
 
 void tracer(String message) => stderr.writeln('[serveur_mcp] $message');
 
-/// Démarre l'écoute HTTP. Ne lève jamais d'exception : si le port est
-/// déjà pris, le serveur MCP fonctionne quand même (sans données).
-Future<HttpServer?> demarrerRecepteurHttp(Donnees donnees,
-    {int port = 8090}) async {
+/// Démarre l'écoute HTTP. Ne lève jamais d'exception.
+///
+/// Claude Desktop lance une instance du serveur MCP par session : une seule
+/// peut tenir le port. Les autres lisent les données qu'elle écrit sur le
+/// disque (voir Donnees) et retentent toutes les 10 s de prendre le port,
+/// au cas où l'instance qui le tient s'arrête.
+Future<void> demarrerRecepteurHttp(Donnees donnees, {int port = 8090}) async {
+  if (await _ecouter(donnees, port)) return;
+  tracer('Port $port déjà tenu par une autre instance : on partage ses '
+      'données (fichiers dans ${donnees.dossier.path}).');
+  Timer.periodic(const Duration(seconds: 10), (minuteur) async {
+    if (await _ecouter(donnees, port)) minuteur.cancel();
+  });
+}
+
+Future<bool> _ecouter(Donnees donnees, int port) async {
   try {
     // Uniquement en local : ni le réseau, ni internet ne peuvent écrire ici.
     // (L'émulateur Android atteint ce port via 10.0.2.2.)
     final serveur = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
     tracer('Réception des données de l\'appli sur http://127.0.0.1:$port');
+    donnees
+      ..portEcoute = port
+      ..erreurEcoute = null;
     serveur.listen((requete) => _traiter(requete, donnees));
-    return serveur;
+    return true;
   } catch (e) {
-    tracer('Impossible d\'écouter sur le port $port ($e). '
-        'Les outils MCP répondront sans données.');
-    return null;
+    donnees.erreurEcoute = 'port $port tenu par une autre instance ($e)';
+    return false;
   }
 }
 
@@ -65,14 +80,16 @@ Future<void> _traiter(HttpRequest requete, Donnees donnees) async {
       case ('GET', '/'):
         _json(reponse, {
           'serveur': 'serveur_mcp du gestionnaire d\'appels',
+          'dossierDonnees': donnees.dossier.path,
           'comptes': {
             for (final c in donnees.comptes)
-              c: {
-                'appels': donnees.etat(c)!.journal.length,
-                'contacts': donnees.etat(c)!.contacts.length,
-                'messages': donnees.etat(c)!.messages.length,
-                'recuLe': donnees.etat(c)!.recuLe.toIso8601String(),
-              },
+              if (donnees.etat(c) case final etat?)
+                c: {
+                  'appels': etat.journal.length,
+                  'contacts': etat.contacts.length,
+                  'messages': etat.messages.length,
+                  'recuLe': etat.recuLe.toIso8601String(),
+                },
           },
           'demandesBlocage': donnees.demandesBlocage.length,
         });

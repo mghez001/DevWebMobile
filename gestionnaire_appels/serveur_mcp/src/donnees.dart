@@ -3,8 +3,16 @@
 ///
 ///  On réutilise directement les modèles de l'appli (Dart pur) :
 ///  le serveur manipule exactement les mêmes objets (Appel, Contact…).
+///
+///  Les données sont rangées dans des FICHIERS (dossier temporaire du
+///  système) et non en mémoire : Claude Desktop lance une instance du
+///  serveur MCP par session, une seule peut écouter le port 8090, et
+///  toutes doivent pourtant voir les mêmes données.
 /// =====================================================================
 library;
+
+import 'dart:convert';
+import 'dart:io';
 
 import '../../lib/models/modeles.dart';
 import '../../lib/models/modeles_json.dart';
@@ -22,20 +30,30 @@ class EtatCompte {
     required this.recuLe,
   });
 
-  factory EtatCompte.depuisJson(Map<String, Object?> j) {
+  factory EtatCompte.depuisJson(Map<String, Object?> j, {DateTime? recuLe}) {
     List<Map<String, Object?>> liste(String cle) => [
           for (final e in (j[cle] as List? ?? const []))
             (e as Map).cast<String, Object?>(),
         ];
     return EtatCompte(
-      compte: j['compte'] as String? ?? '?',
+      compte: normaliserNumero(j['compte'] as String? ?? '?'),
       journal: liste('journal').map(appelDepuisJson).toList()
         ..sort((a, b) => b.debut.compareTo(a.debut)),
       contacts: liste('contacts').map(contactDepuisJson).toList(),
       messages: liste('messages').map(messageDepuisJson).toList()
         ..sort((a, b) => b.recuLe.compareTo(a.recuLe)),
-      recuLe: DateTime.now(),
+      recuLe: recuLe ?? DateTime.now(),
     );
+  }
+
+  /// « données reçues à l'instant / il y a 5 min » : l'appli renvoie son
+  /// état toutes les 30 s tant qu'elle tourne. Au-delà d'une minute,
+  /// elle est probablement fermée et les données peuvent être anciennes.
+  String get fraicheur {
+    final minutes = DateTime.now().difference(recuLe).inMinutes;
+    if (minutes < 1) return "données de l'appli à jour";
+    return "⚠️ dernières données reçues il y a $minutes min : l'appli est "
+        'peut-être fermée';
   }
 
   final String compte;
@@ -84,33 +102,111 @@ class DemandeBlocage {
         'dureeHeures': dureeHeures,
         'statut': 'en_attente',
       };
+
+  factory DemandeBlocage.depuisJson(Map<String, Object?> j) => DemandeBlocage(
+        numero: j['numero'] as String,
+        compte: j['compte'] as String,
+        demandeLe: DateTime.parse(j['demandeLe'] as String),
+        raison: j['raison'] as String?,
+        dureeHeures: (j['dureeHeures'] as num?)?.toInt(),
+      );
 }
 
 // ---------------------------------------------------------------------
-//  Stockage en mémoire, partagé entre le récepteur HTTP et les outils MCP
+//  Stockage partagé entre toutes les instances du serveur MCP
 // ---------------------------------------------------------------------
+//
+//  <dossier temporaire>/gestionnaire_appels_mcp/
+//     etat_400.json, etat_500.json   ← écrits par l'instance qui reçoit
+//     demandes_blocage.json          ← écrit par l'outil bloquer_numero
+//
+//  Chaque outil relit les fichiers : toutes les instances voient donc
+//  les mêmes données, quelle que soit celle qui tient le port 8090.
 
 class Donnees {
-  final Map<String, EtatCompte> _parCompte = {};
-  final List<DemandeBlocage> demandesBlocage = [];
+  Donnees({Directory? dossier})
+      : dossier = dossier ??
+            Directory('${Directory.systemTemp.path}'
+                '${Platform.pathSeparator}gestionnaire_appels_mcp');
 
-  void mettreAJour(Map<String, Object?> json) {
-    final etat = EtatCompte.depuisJson(json);
-    _parCompte[etat.compte] = etat;
+  final Directory dossier;
+
+  /// Port HTTP écouté par CETTE instance (null = une autre instance l'a).
+  int? portEcoute;
+
+  /// Pourquoi cette instance n'écoute pas (port déjà pris…).
+  String? erreurEcoute;
+
+  String _chemin(String nom) => '${dossier.path}${Platform.pathSeparator}$nom';
+
+  File _fichierCompte(String compte) => File(_chemin('etat_$compte.json'));
+  File get _fichierDemandes => File(_chemin('demandes_blocage.json'));
+
+  /// Écriture « atomique » : fichier temporaire puis renommage, pour qu'une
+  /// autre instance ne lise jamais un fichier à moitié écrit.
+  void _ecrire(File fichier, String contenu) {
+    dossier.createSync(recursive: true);
+    final temporaire = File('${fichier.path}.$pid.tmp');
+    temporaire.writeAsStringSync(contenu, flush: true);
+    temporaire.renameSync(fichier.path);
   }
 
-  List<String> get comptes => _parCompte.keys.toList()..sort();
+  /// Appelé par le récepteur HTTP quand l'appli envoie son état.
+  void mettreAJour(Map<String, Object?> json) {
+    final etat = EtatCompte.depuisJson(json); // vérifie le format au passage
+    if (!RegExp(r'^[0-9A-Za-z_+-]{1,32}$').hasMatch(etat.compte)) {
+      throw FormatException('Compte invalide : « ${etat.compte} »');
+    }
+    _ecrire(_fichierCompte(etat.compte), jsonEncode(json));
+  }
+
+  /// Relit tous les états présents sur le disque.
+  Map<String, EtatCompte> _lireEtats() {
+    final resultat = <String, EtatCompte>{};
+    if (!dossier.existsSync()) return resultat;
+    for (final fichier in dossier.listSync().whereType<File>()) {
+      final nom = fichier.uri.pathSegments.last;
+      if (!nom.startsWith('etat_') || !nom.endsWith('.json')) continue;
+      try {
+        final json = (jsonDecode(fichier.readAsStringSync()) as Map)
+            .cast<String, Object?>();
+        final etat =
+            EtatCompte.depuisJson(json, recuLe: fichier.lastModifiedSync());
+        resultat[etat.compte] = etat;
+      } catch (_) {
+        // Fichier en cours de remplacement : il sera relu au prochain appel.
+      }
+    }
+    return resultat;
+  }
+
+  List<String> get comptes => _lireEtats().keys.toList()..sort();
 
   /// État du compte demandé ; sans précision : le 400, sinon le plus récent.
   EtatCompte? etat(String? compte) {
+    final parCompte = _lireEtats();
     if (compte != null && compte.trim().isNotEmpty) {
-      return _parCompte[normaliserNumero(compte)];
+      return parCompte[normaliserNumero(compte)];
     }
-    if (_parCompte.isEmpty) return null;
-    return _parCompte['400'] ??
-        (_parCompte.values.toList()
+    if (parCompte.isEmpty) return null;
+    return parCompte['400'] ??
+        (parCompte.values.toList()
               ..sort((a, b) => b.recuLe.compareTo(a.recuLe)))
             .first;
+  }
+
+  /// Demandes de blocage en attente (relues sur le disque).
+  List<DemandeBlocage> get demandesBlocage {
+    try {
+      final fichier = _fichierDemandes;
+      if (!fichier.existsSync()) return [];
+      return [
+        for (final d in jsonDecode(fichier.readAsStringSync()) as List)
+          DemandeBlocage.depuisJson((d as Map).cast<String, Object?>()),
+      ];
+    } catch (_) {
+      return [];
+    }
   }
 
   DemandeBlocage demanderBlocage({
@@ -127,9 +223,11 @@ class Donnees {
       dureeHeures: dureeHeures,
     );
     // Une seule demande par numéro et par compte : la plus récente.
-    demandesBlocage.removeWhere(
-        (d) => d.numero == demande.numero && d.compte == demande.compte);
-    demandesBlocage.add(demande);
+    final liste = demandesBlocage
+      ..removeWhere(
+          (d) => d.numero == demande.numero && d.compte == demande.compte)
+      ..add(demande);
+    _ecrire(_fichierDemandes, jsonEncode([for (final d in liste) d.toJson()]));
     return demande;
   }
 }

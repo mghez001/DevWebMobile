@@ -75,15 +75,23 @@ base class ServeurGestionnaireAppels extends MCPServer with ToolsSupport {
   CallToolResult _texte(String texte) =>
       CallToolResult(content: [TextContent(text: texte)]);
 
-  /// Message clair quand l'appli n'a encore rien envoyé.
-  CallToolResult _sansDonnees(String? compte) => _texte(
-        compte != null && donnees.comptes.isNotEmpty
-            ? 'Aucune donnée pour le compte $compte. '
-                'Comptes disponibles : ${donnees.comptes.join(', ')}.'
-            : "Aucune donnée reçue de l'application pour le moment. "
-                "Vérifier que l'appli est lancée (elle envoie ses données "
-                'au serveur MCP sur le port 8090).',
-      );
+  /// Message clair quand il n'y a pas de données, avec la cause probable.
+  CallToolResult _sansDonnees(String? compte) {
+    if (compte != null && donnees.comptes.isNotEmpty) {
+      return _texte('Aucune donnée pour le compte $compte. '
+          'Comptes disponibles : ${donnees.comptes.join(', ')}.');
+    }
+    final reception = donnees.portEcoute != null
+        ? 'cette instance écoute sur http://127.0.0.1:${donnees.portEcoute}'
+        : 'une autre instance du serveur MCP tient le port 8090 et partage '
+            'ses données ici (${donnees.erreurEcoute ?? ''})';
+    return _texte("Aucune donnée reçue de l'application. Causes possibles : "
+        "appli non lancée, ou lancée avant le branchement de l'exportateur "
+        '(la redémarrer), ou appli sur un vrai téléphone (le serveur '
+        "n'écoute que sur cet ordinateur ; Chrome et l'émulateur Android "
+        'fonctionnent). Vérification : http://127.0.0.1:8090/ doit lister le '
+        'compte dans Chrome. [Réception : $reception]');
+  }
 
   // ===================================================================
   //  1. journal_appels
@@ -128,12 +136,13 @@ base class ServeurGestionnaireAppels extends MCPServer with ToolsSupport {
 
     if (appels.isEmpty) {
       return _texte('Compte ${etat.compte} : aucun appel ($filtre) '
-          '${periode.libelle}.');
+          '${periode.libelle} (${etat.fraicheur}).');
     }
     const max = 50;
     return _texte([
-      'Compte ${etat.compte} : ${appels.length} appel(s) ($filtre) '
-          '${periode.libelle}${appels.length > max ? ' — les $max plus récents' : ''} :',
+      'Compte ${etat.compte} (${etat.fraicheur}) : ${appels.length} appel(s) '
+          '($filtre) ${periode.libelle}'
+          '${appels.length > max ? ' — les $max plus récents' : ''} :',
       for (final a in appels.take(max)) decrireAppel(a, etat),
     ].join('\n'));
   }
@@ -185,7 +194,8 @@ base class ServeurGestionnaireAppels extends MCPServer with ToolsSupport {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return _texte([
-      'Statistiques du compte ${etat.compte} ${periode.libelle} :',
+      'Statistiques du compte ${etat.compte} ${periode.libelle} '
+          '(${etat.fraicheur}) :',
       '- ${appels.length} appel(s) : ${recus.length} reçu(s), '
           '${appels.length - recus.length} émis',
       '- décrochés : ${nb(IssueAppel.repondu)} · manqués : ${nb(IssueAppel.manque)}',
