@@ -9,6 +9,12 @@ import 'moteur_regles.dart';
 import 'sip/sip_service.dart';
 import 'sip/sip_service_ua.dart';
 
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import '../repositories/calendrier_telephone.dart';
+
 /// =====================================================================
 ///  Services — un seul exemplaire de chaque service pour toute l'appli
 ///  (injection de dépendances « à la main »).
@@ -32,8 +38,10 @@ class Services {
     MoteurDeRegles.regleHorsHoraires(),
   ]);
 
-  static final CalendrierRepository calendrier = CalendrierRepositoryMemoire();
-
+  /// Android : le vrai agenda du téléphone. Chrome : agenda en mémoire.
+  static final CalendrierRepository calendrier = kIsWeb
+      ? CalendrierRepositoryMemoire()
+      : CalendrierRepositoryTelephone();
   static final JournalRepository journal = JournalRepositoryMemoire();
 
   static final MessageRepository messages = MessageRepositoryMemoire();
@@ -77,6 +85,16 @@ class Services {
     sip.connecter(compteParDefaut);
     // MCP : démarre l'envoi des données au serveur MCP.
     exportateurMcp.demarrer();
+
+    // Agenda : lecture au démarrage, puis toutes les minutes.
+    rafraichirAgenda();
+    Timer.periodic(const Duration(minutes: 1), (_) => rafraichirAgenda());
+  }
+
+  /// Relit l'agenda du téléphone. Dans Chrome, ne fait rien.
+  static Future<void> rafraichirAgenda() async {
+    final agenda = calendrier;
+    if (agenda is CalendrierRepositoryTelephone) await agenda.charger();
   }
 
   /// Compte de test par défaut (serveur Asterisk local).
@@ -103,13 +121,15 @@ class Services {
 
   static Future<void> definirNePasDeranger(bool actif) {
     if (!actif) return regles.supprimer(idNePasDeranger);
-    return regles.enregistrer(const Regle(
-      id: idNePasDeranger,
-      nom: 'Ne pas déranger',
-      priorite: 100,
-      condition: ConditionRegle(),
-      action: ActionRegle(type: TypeAction.messagerie),
-    ));
+    return regles.enregistrer(
+      const Regle(
+        id: idNePasDeranger,
+        nom: 'Ne pas déranger',
+        priorite: 100,
+        condition: ConditionRegle(),
+        action: ActionRegle(type: TypeAction.messagerie),
+      ),
+    );
   }
 
   // ------------------------------------------------------------------
