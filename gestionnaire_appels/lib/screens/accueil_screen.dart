@@ -9,6 +9,7 @@ import 'contacts_screen.dart';
 import 'journal_screen.dart';
 import 'messages_screen.dart';
 import 'parametres_screen.dart';
+import 'agenda_screen.dart';
 
 /// Structure de l'appli : barre latérale à gauche + page de l'onglet actif.
 /// (L'écran d'appel entrant et la barre d'appel en cours sont gérés par
@@ -29,8 +30,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
   @override
   void initState() {
     super.initState();
-    _abonnementMessages =
-        Services.gestionnaire.nouveauxMessages.listen(_messageRecu);
+    _abonnementMessages = Services.gestionnaire.nouveauxMessages.listen(
+      _messageRecu,
+    );
   }
 
   @override
@@ -54,14 +56,16 @@ class _AccueilScreenState extends State<AccueilScreen> {
     }
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('${nomExpediteur(message)} : ${message.texte}'),
-        duration: const Duration(seconds: 6),
-        action: SnackBarAction(
-          label: 'Voir',
-          onPressed: () => _changerOnglet(_ongletMessages),
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${nomExpediteur(message)} : ${message.texte}'),
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Voir',
+            onPressed: () => _changerOnglet(_ongletMessages),
+          ),
         ),
-      ));
+      );
   }
 
   @override
@@ -72,8 +76,9 @@ class _AccueilScreenState extends State<AccueilScreen> {
           StreamBuilder<List<MessageRecu>>(
             stream: Services.messages.surveiller(),
             builder: (context, snapshot) {
-              final nonLus =
-                  (snapshot.data ?? const []).where((m) => !m.lu).length;
+              final nonLus = (snapshot.data ?? const [])
+                  .where((m) => !m.lu)
+                  .length;
               return BarreLaterale(
                 onglet: _onglet,
                 onChanger: _changerOnglet,
@@ -91,6 +96,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
                   JournalScreen(),
                   MessagesScreen(),
                   ContactsScreen(),
+                  AgendaScreen(),
                   ParametresScreen(),
                 ],
               ),

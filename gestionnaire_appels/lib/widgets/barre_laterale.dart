@@ -23,6 +23,7 @@ class BarreLaterale extends StatelessWidget {
     (Icons.call_outlined, Icons.call_rounded, 'APPELS'),
     (Icons.sms_outlined, Icons.sms_rounded, 'MESSAGES'),
     (Icons.people_outline_rounded, Icons.people_rounded, 'CONTACTS'),
+    (Icons.event_outlined, Icons.event_rounded, 'AGENDA'),
     (Icons.tune_outlined, Icons.tune_rounded, 'PARAMÈTRES'),
   ];
 
@@ -44,8 +45,11 @@ class BarreLaterale extends StatelessWidget {
                 color: Couleurs.signal,
                 borderRadius: BorderRadius.circular(15),
               ),
-              child: const Icon(Icons.call_split_rounded,
-                  color: Colors.white, size: 26),
+              child: const Icon(
+                Icons.call_split_rounded,
+                color: Colors.white,
+                size: 26,
+              ),
             ),
             const SizedBox(height: 36),
             for (var i = 0; i < _onglets.length; i++)
@@ -114,8 +118,11 @@ class _Onglet extends StatelessWidget {
                         isLabelVisible: pastille > 0,
                         label: Text('$pastille'),
                         backgroundColor: Couleurs.signal,
-                        child: Icon(icone,
-                            color: actif ? Couleurs.signal : couleur, size: 24),
+                        child: Icon(
+                          icone,
+                          color: actif ? Couleurs.signal : couleur,
+                          size: 24,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       FittedBox(
