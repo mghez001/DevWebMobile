@@ -4,6 +4,7 @@ import '../models/modeles.dart';
 import '../services/services.dart';
 import '../theme.dart';
 import '../widgets/en_tete_page.dart';
+import 'regle_screen.dart';
 
 /// Paramètres : Ne pas déranger, compte SIP… (d'autres réglages viendront).
 class ParametresScreen extends StatelessWidget {
@@ -46,6 +47,34 @@ class ParametresScreen extends StatelessWidget {
                   },
                 ),
               ),
+              const SizedBox(height: 12),
+              Carte(
+                child: StreamBuilder<List<Regle>>(
+                  stream: Services.regles.surveiller(),
+                  builder: (context, snapshot) {
+                    final actif =
+                        Services.renvoiCollegueActif(snapshot.data ?? const []);
+                    return SwitchListTile(
+                      value: actif,
+                      onChanged: Services.definirRenvoiCollegue,
+                      secondary: Icon(
+                        Icons.phone_forwarded_rounded,
+                        color: actif ? Couleurs.signal : Couleurs.texteDoux,
+                      ),
+                      title: const Text('Renvoyer vers un collègue'),
+                      subtitle: const Text(
+                          'Tous les appels sont renvoyés vers le '
+                          '${Services.numeroCollegue}, sauf les favoris'),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 24),
+              const TitreSection('Règles'),
+              const _ListeRegles(),
+              const SizedBox(height: 24),
+              const TitreSection('Mode démo'),
+              const _ModeDemo(),
               const SizedBox(height: 24),
               const TitreSection('Compte'),
               Carte(
@@ -74,8 +103,7 @@ class ParametresScreen extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
-                  'D’autres réglages arriveront ici : horaires, calendrier, '
-                  'règles personnalisées…',
+                  'D’autres réglages arriveront ici : horaires, calendrier…',
                   style: TextStyle(color: Couleurs.texteDoux, fontSize: 13),
                 ),
               ),
@@ -83,6 +111,143 @@ class ParametresScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Liste des règles de l'utilisateur, dans l'ordre où le moteur les teste.
+/// Interrupteur = activer / couper ; clic = modifier ; bouton = créer.
+class _ListeRegles extends StatelessWidget {
+  const _ListeRegles();
+
+  @override
+  Widget build(BuildContext context) {
+    return Carte(
+      child: StreamBuilder<List<Regle>>(
+        stream: Services.regles.surveiller(),
+        builder: (context, snapshot) {
+          final regles = [...?snapshot.data]
+            ..sort((a, b) => a.priorite.compareTo(b.priorite));
+          return Column(
+            children: [
+              for (final regle in regles) ...[
+                ListTile(
+                  onTap: () => ouvrirRegle(context, regle: regle),
+                  leading: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: Couleurs.fond,
+                    child: Text(
+                      '${regle.priorite}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Couleurs.texteDoux,
+                      ),
+                    ),
+                  ),
+                  title: Text(regle.nom),
+                  subtitle: Text(resumeRegle(regle)),
+                  trailing: Switch(
+                    value: regle.active,
+                    onChanged: (actif) => Services.regles
+                        .enregistrer(regle.copyWith(active: actif)),
+                  ),
+                ),
+                const Divider(height: 1, color: Couleurs.trait),
+              ],
+              ListTile(
+                onTap: () => ouvrirRegle(context),
+                leading: const Icon(Icons.add_rounded, color: Couleurs.signal),
+                title: const Text(
+                  'Nouvelle règle',
+                  style: TextStyle(
+                    color: Couleurs.signal,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Simuler l'heure : montrer « hors horaires » ou « le week-end » en pleine
+/// journée. Seul le moteur de règles voit l'heure simulée.
+class _ModeDemo extends StatelessWidget {
+  const _ModeDemo();
+
+  static const _jours = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+  Future<void> _choisirHeure(BuildContext context) async {
+    final m = Services.maintenant();
+    final choix = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: m.hour, minute: m.minute),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (choix == null) return;
+    Services.simulerHeure(Heure(choix.hour, choix.minute), jour: m.weekday);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Carte(
+      child: ValueListenableBuilder<Duration?>(
+        valueListenable: Services.decalageHeure,
+        builder: (context, decalage, _) {
+          final actif = decalage != null;
+          final m = Services.maintenant();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile(
+                value: actif,
+                onChanged: (oui) => oui
+                    ? Services.simulerHeure(const Heure(19, 0))
+                    : Services.heureReelle(),
+                secondary: Icon(
+                  Icons.schedule_rounded,
+                  color: actif ? Couleurs.signal : Couleurs.texteDoux,
+                ),
+                title: const Text('Simuler l’heure'),
+                subtitle: const Text(
+                    'Les règles se comportent comme s’il était l’heure choisie '
+                    '(le journal garde l’heure réelle)'),
+              ),
+              if (actif)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (var j = 1; j <= 7; j++)
+                        PuceFiltre(
+                          libelle: _jours[j - 1],
+                          actif: m.weekday == j,
+                          onTap: () => Services.simulerHeure(
+                              Heure(m.hour, m.minute),
+                              jour: j),
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: () => _choisirHeure(context),
+                        icon: const Icon(Icons.edit_rounded, size: 16),
+                        label: Text('${Heure(m.hour, m.minute)}'),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

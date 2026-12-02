@@ -117,11 +117,16 @@ class DemandeBlocage {
 // ---------------------------------------------------------------------
 //
 //  <dossier temporaire>/gestionnaire_appels_mcp/
-//     etat_400.json, etat_500.json   ← écrits par l'instance qui reçoit
-//     demandes_blocage.json          ← écrit par l'outil bloquer_numero
+//     etat_<onglet>.json        ← un fichier par onglet de l'appli,
+//                                 écrit par l'instance qui reçoit
+//     demandes_blocage.json     ← écrit par l'outil bloquer_numero
 //
 //  Chaque outil relit les fichiers : toutes les instances voient donc
 //  les mêmes données, quelle que soit celle qui tient le port 8090.
+//
+//  On range par ONGLET (identifiant envoyé par l'appli) et non par
+//  compte : un onglet qui démarre en 400 puis passe en 500 remplace son
+//  propre fichier sans écraser celui du vrai onglet 400.
 
 class Donnees {
   Donnees({Directory? dossier})
@@ -131,15 +136,21 @@ class Donnees {
 
   final Directory dossier;
 
+  /// L'appli renvoie tout toutes les 30 s (60 s si l'onglet est en
+  /// arrière-plan) : passé ce délai, l'onglet est considéré comme fermé.
+  static const oubliApres = Duration(minutes: 3);
+
   /// Port HTTP écouté par CETTE instance (null = une autre instance l'a).
   int? portEcoute;
 
   /// Pourquoi cette instance n'écoute pas (port déjà pris…).
   String? erreurEcoute;
 
+  static final _nomValide = RegExp(r'^[0-9A-Za-z_+-]{1,64}$');
+
   String _chemin(String nom) => '${dossier.path}${Platform.pathSeparator}$nom';
 
-  File _fichierCompte(String compte) => File(_chemin('etat_$compte.json'));
+  File _fichierOnglet(String onglet) => File(_chemin('etat_$onglet.json'));
   File get _fichierDemandes => File(_chemin('demandes_blocage.json'));
 
   /// Écriture « atomique » : fichier temporaire puis renommage, pour qu'une
@@ -154,45 +165,54 @@ class Donnees {
   /// Appelé par le récepteur HTTP quand l'appli envoie son état.
   void mettreAJour(Map<String, Object?> json) {
     final etat = EtatCompte.depuisJson(json); // vérifie le format au passage
-    if (!RegExp(r'^[0-9A-Za-z_+-]{1,32}$').hasMatch(etat.compte)) {
-      throw FormatException('Compte invalide : « ${etat.compte} »');
+    // Ancienne appli sans identifiant d'onglet : rangement par compte.
+    final onglet = json['instance'] as String? ?? 'compte-${etat.compte}';
+    if (!_nomValide.hasMatch(etat.compte) || !_nomValide.hasMatch(onglet)) {
+      throw FormatException('Compte ou onglet invalide : '
+          '« ${etat.compte} » / « $onglet »');
     }
-    _ecrire(_fichierCompte(etat.compte), jsonEncode(json));
+    _ecrire(_fichierOnglet(onglet), jsonEncode(json));
   }
 
-  /// Relit tous les états présents sur le disque.
-  Map<String, EtatCompte> _lireEtats() {
-    final resultat = <String, EtatCompte>{};
-    if (!dossier.existsSync()) return resultat;
+  /// Onglets encore vivants (relus sur le disque), du plus récent au plus
+  /// ancien. Les fichiers d'onglets muets depuis [oubliApres] sont ignorés
+  /// (et supprimés quand c'est possible).
+  List<EtatCompte> get _actifs {
+    final actifs = <EtatCompte>[];
+    if (!dossier.existsSync()) return actifs;
+    final maintenant = DateTime.now();
     for (final fichier in dossier.listSync().whereType<File>()) {
       final nom = fichier.uri.pathSegments.last;
       if (!nom.startsWith('etat_') || !nom.endsWith('.json')) continue;
       try {
+        final recuLe = fichier.lastModifiedSync();
+        if (maintenant.difference(recuLe) > oubliApres) {
+          fichier.deleteSync();
+          continue;
+        }
         final json = (jsonDecode(fichier.readAsStringSync()) as Map)
             .cast<String, Object?>();
-        final etat =
-            EtatCompte.depuisJson(json, recuLe: fichier.lastModifiedSync());
-        resultat[etat.compte] = etat;
+        actifs.add(EtatCompte.depuisJson(json, recuLe: recuLe));
       } catch (_) {
         // Fichier en cours de remplacement : il sera relu au prochain appel.
       }
     }
-    return resultat;
+    return actifs..sort((a, b) => b.recuLe.compareTo(a.recuLe));
   }
 
-  List<String> get comptes => _lireEtats().keys.toList()..sort();
+  List<String> get comptes =>
+      {for (final e in _actifs) e.compte}.toList()..sort();
 
   /// État du compte demandé ; sans précision : le 400, sinon le plus récent.
+  /// Si deux onglets utilisent le même compte : le dernier à avoir envoyé.
   EtatCompte? etat(String? compte) {
-    final parCompte = _lireEtats();
+    final actifs = _actifs;
     if (compte != null && compte.trim().isNotEmpty) {
-      return parCompte[normaliserNumero(compte)];
+      final c = normaliserNumero(compte);
+      return actifs.where((e) => e.compte == c).firstOrNull;
     }
-    if (parCompte.isEmpty) return null;
-    return parCompte['400'] ??
-        (parCompte.values.toList()
-              ..sort((a, b) => b.recuLe.compareTo(a.recuLe)))
-            .first;
+    if (actifs.isEmpty) return null;
+    return actifs.where((e) => e.compte == '400').firstOrNull ?? actifs.first;
   }
 
   /// Demandes de blocage en attente (relues sur le disque).

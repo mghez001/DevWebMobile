@@ -26,6 +26,7 @@ class GestionnaireAppels {
     MessageRepository? messages,
     this.moteur = const MoteurDeRegles(),
     this.cibleMessagerieParDefaut = 'vm400',
+    this.sonnerieParDefaut = const Duration(seconds: 20),
     DateTime Function()? horloge,
   })  : messages = messages ?? MessageRepositoryMemoire(),
         _horloge = horloge ?? DateTime.now;
@@ -39,6 +40,11 @@ class GestionnaireAppels {
   /// Messages texte reçus (onglet « Messages »).
   final MessageRepository messages;
   final MoteurDeRegles moteur;
+
+  /// Durée de sonnerie quand la règle ne précise rien : passé ce délai
+  /// sans réponse, l'appli envoie l'appel sur la messagerie (302).
+  /// C'est l'appli qui décide : le Dial d'Asterisk (60 s) n'est qu'un filet.
+  final Duration sonnerieParDefaut;
 
   /// Messagerie utilisée tant qu'aucun compte SIP n'est connu.
   final String cibleMessagerieParDefaut;
@@ -106,7 +112,9 @@ class GestionnaireAppels {
   /// Appel sortant (il sera ajouté au journal à la fin de l'appel).
   Future<String> appeler(String numero) async {
     final id = await sip.appeler(numero);
-    _sortants[id] = (normaliserNumero(numero), _horloge());
+    // Heure réelle, comme les appels entrants (AppelEntrant.recuLe) :
+    // le journal ne doit pas afficher l'heure simulée du mode démo.
+    _sortants[id] = (normaliserNumero(numero), DateTime.now());
     return id;
   }
   Future<void> decrocher(String idAppel) => sip.decrocher(idAppel);
@@ -189,22 +197,27 @@ class GestionnaireAppels {
       case TypeAction.sonner:
         _enAttente[appel.idAppel] = (appel, decision);
         _aSonner.add(appel);
-        // « Sonner X secondes, puis… » (renvoi sur non-réponse)
-        if (action.sonnerPendant != null && action.ensuite != null) {
-          _minuteurs[appel.idAppel] = Timer(action.sonnerPendant!, () {
-            if (_decroches.contains(appel.idAppel)) return;
-            _enAttente.remove(appel.idAppel);
-            _executer(
-              appel,
-              Decision(
-                action: action.ensuite!,
-                regle: decision.regle,
-                explication: '${decision.explication} (sans réponse)',
-              ),
-              _horloge(),
-            );
-          });
-        }
+        // « Sonner X secondes, puis… » (renvoi sur non-réponse).
+        // Sans précision dans la règle : sonnerieParDefaut, puis messagerie.
+        final delai = action.sonnerPendant ?? sonnerieParDefaut;
+        final ensuite =
+            action.ensuite ?? const ActionRegle(type: TypeAction.messagerie);
+        final explication = identical(decision, Decision.parDefaut)
+            ? 'Pas de réponse en ${delai.inSeconds} s'
+            : '${decision.explication} (sans réponse)';
+        _minuteurs[appel.idAppel] = Timer(delai, () {
+          if (_decroches.contains(appel.idAppel)) return;
+          _enAttente.remove(appel.idAppel);
+          _executer(
+            appel,
+            Decision(
+              action: ensuite,
+              regle: decision.regle,
+              explication: explication,
+            ),
+            _horloge(),
+          );
+        });
 
       case TypeAction.rejeter:
         await sip.rejeter(appel.idAppel,
