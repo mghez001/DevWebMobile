@@ -22,7 +22,7 @@ class AgendaScreen extends StatelessWidget {
   }
 
   Widget _contenu(List<EvenementCalendrier> liste) {
-    final maintenant = DateTime.now();
+    final maintenant = Services.maintenant();
 
     // On garde ce qui n'est pas encore fini, du plus proche au plus lointain.
     final aVenir = liste.where((e) => e.fin.isAfter(maintenant)).toList()

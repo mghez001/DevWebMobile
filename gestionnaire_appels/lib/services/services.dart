@@ -183,4 +183,69 @@ class Services {
 
   /// Revenir à l'heure réelle.
   static void heureReelle() => decalageHeure.value = null;
+
+  // ------------------------------------------------------------------
+  //  Mode démo : rendez-vous et vacances.
+  //  Crée un événement « en cours » (d'après Services.maintenant(), donc
+  //  aussi en heure simulée) dans l'agenda de l'appli. Marche dans Chrome
+  //  (agenda en mémoire) comme sur Android (événement local, gardé à
+  //  chaque relecture de l'agenda du téléphone).
+  //  Les ids commencent par « demo- » : effacerDemo() les retrouve.
+  // ------------------------------------------------------------------
+
+  static const prefixeDemo = 'demo-';
+
+  /// Réunion occupée en cours : commencée il y a 15 min, finit à l'heure
+  /// « ronde » (quart d'heure) qui suit maintenant + 45 min.
+  /// Exemple : à 14:07 → de 13:52 à 15:00. Le 500 y participe.
+  static EvenementCalendrier rendezVousDemo(DateTime maintenant) {
+    final d = maintenant.subtract(const Duration(minutes: 15));
+    final f = maintenant.add(const Duration(minutes: 45));
+    return EvenementCalendrier(
+      id: '${prefixeDemo}rendez-vous',
+      titre: 'Réunion (démo)',
+      debut: DateTime(d.year, d.month, d.day, d.hour, d.minute),
+      fin: DateTime(f.year, f.month, f.day, f.hour, (f.minute / 15).ceil() * 15),
+      occupe: true,
+      participants: const {'500'},
+    );
+  }
+
+  /// Vacances en cours : d'hier minuit à dans 7 jours minuit
+  /// (le SMS annonce alors « de retour le » jour J + 7).
+  static EvenementCalendrier vacancesDemo(DateTime maintenant) {
+    return EvenementCalendrier(
+      id: '${prefixeDemo}vacances',
+      titre: 'Vacances',
+      debut: DateTime(maintenant.year, maintenant.month, maintenant.day - 1),
+      fin: DateTime(maintenant.year, maintenant.month, maintenant.day + 7),
+      occupe: false,
+    );
+  }
+
+  /// Ajoute (ou remplace) le rendez-vous de démo.
+  static Future<EvenementCalendrier> creerRendezVousDemo() async {
+    final e = rendezVousDemo(maintenant());
+    await calendrier.enregistrer(e);
+    return e;
+  }
+
+  /// Ajoute (ou remplace) les vacances de démo.
+  static Future<EvenementCalendrier> creerVacancesDemo() async {
+    final e = vacancesDemo(maintenant());
+    await calendrier.enregistrer(e);
+    return e;
+  }
+
+  /// Supprime tous les événements de démo. Renvoie leur nombre.
+  static Future<int> effacerDemo() async {
+    final ids = [
+      for (final e in calendrier.tous)
+        if (e.id.startsWith(prefixeDemo)) e.id,
+    ];
+    for (final id in ids) {
+      await calendrier.supprimer(id);
+    }
+    return ids.length;
+  }
 }

@@ -5,11 +5,17 @@ import 'package:device_calendar/device_calendar.dart';
 import '../models/modeles.dart';
 import 'repositories.dart';
 
-/// Respecte la même interface que CalendrierRepositoryMemoire :
-
+/// Respecte la même interface que CalendrierRepositoryMemoire.
+///
+/// Deux sources :
+///  - les rendez-vous de l'agenda du téléphone (lus par [charger]) ;
+///  - les événements « locaux », créés par l'appli (données de démo).
+/// [tous] renvoie les deux. [enregistrer] et [supprimer] n'agissent que
+/// sur les événements locaux, et [charger] ne les efface pas.
 class CalendrierRepositoryTelephone implements CalendrierRepository {
   final _calendrier = DeviceCalendarPlugin();
   List<EvenementCalendrier> _evenements = const [];
+  final _locaux = CalendrierRepositoryMemoire();
   final _flux = StreamController<List<EvenementCalendrier>>.broadcast();
 
   /// Demande la permission, puis lit les rendez-vous de tous les agendas
@@ -57,7 +63,8 @@ class CalendrierRepositoryTelephone implements CalendrierRepository {
   }
 
   @override
-  List<EvenementCalendrier> get tous => List.unmodifiable(_evenements);
+  List<EvenementCalendrier> get tous =>
+      List.unmodifiable([..._evenements, ..._locaux.tous]);
 
   @override
   Stream<List<EvenementCalendrier>> surveiller() async* {
@@ -65,15 +72,17 @@ class CalendrierRepositoryTelephone implements CalendrierRepository {
     yield* _flux.stream;
   }
 
-  // Les rendez-vous se créent dans l'appli Agenda du téléphone.
+  // Les rendez-vous du téléphone se créent dans l'appli Agenda du
+  // téléphone : ici, on ne gère que les événements locaux.
   @override
-  Future<void> enregistrer(EvenementCalendrier evenement) async =>
-      throw UnsupportedError(
-        'Créer le rendez-vous dans l\'agenda du téléphone',
-      );
+  Future<void> enregistrer(EvenementCalendrier evenement) async {
+    await _locaux.enregistrer(evenement);
+    _flux.add(tous);
+  }
 
   @override
-  Future<void> supprimer(String id) async => throw UnsupportedError(
-    'Supprimer le rendez-vous dans l\'agenda du téléphone',
-  );
+  Future<void> supprimer(String id) async {
+    await _locaux.supprimer(id);
+    _flux.add(tous);
+  }
 }

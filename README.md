@@ -11,7 +11,7 @@ le faire sonner, le rejeter, le renvoyer vers un collègue ou la messagerie voca
 
 ## État du projet
 
-*Au 19/11/2026* · ✅ sur `main` · 🚧 partiel · ⏳ à faire
+*Au 04/12/2026* · ✅ sur `main` · 🚧 partiel · ⏳ à faire
 
 **Testé de bout en bout** (appli + Asterisk, deux onglets) : appel et décision du moteur, journal,
 messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéros masqués.
@@ -57,7 +57,7 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 ### Interface
 
 ✅ Journal (vrais appels + règle qui a décidé) · ✅ Messages · ✅ Contacts et groupes · ✅ Paramètres
-(Ne pas déranger, renvoi vers un collègue, compte SIP) · ✅ Clavier · ✅ Règles (dans Paramètres : lister, activer, créer, modifier) · ⏳ écran Agenda ·
+(Ne pas déranger, renvoi vers un collègue, compte SIP) · ✅ Clavier · ✅ Règles (dans Paramètres : lister, activer, créer, modifier) · ✅ Agenda ·
 ⏳ **jamais lancé sur Android** (tout est testé dans Chrome)
 
 ## Démarrage rapide
@@ -190,7 +190,7 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 | # | Appel | Montre | Prêt ? |
 |---|---|---|---|
 | 1 | Un inconnu appelle, on décroche | L'appel, le journal | ✅ |
-| 2 | Même appel pendant un rendez-vous | Messagerie + SMS « disponible à 15:30 » reçu par l'appelant | 🚧 écran Agenda |
+| 2 | Même appel pendant un rendez-vous | Messagerie + SMS « disponible à 15:30 » reçu par l'appelant | ✅ *Paramètres* → *Mode démo* → *Rendez-vous en cours* (ou *Vacances en cours* : SMS « de retour le … »), puis *Effacer les données de démo* |
 | 3 | Un favori appelle en « Ne pas déranger » | La priorité des règles système | ✅ |
 | 4 | Démarchage (`9400`) puis numéro masqué (`8400`) | Le filtrage | ✅ |
 | 5 | On refuse avec un message rapide | Le message lu chez l'appelant | ✅ |
@@ -201,7 +201,6 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 
 | Tâche                                                                         | Pourquoi                                                             | Où                    |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------- |
-| Écran Agenda (ou bouton « données de démo » qui crée un rendez-vous en cours) | Sinon rendez-vous et vacances ne se montrent qu'en modifiant le code | `Services.calendrier` |
 | Lancer une fois sur Android (émulateur) | La cible est le téléphone ; tout n'a été testé que dans Chrome | [Lancer sur Android](#lancer-sur-android) |
 
 ### P1 : rend la démo plus convaincante
