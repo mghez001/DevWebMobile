@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../models/modeles.dart';
@@ -10,7 +12,8 @@ import '../widgets/formats.dart';
 ///
 /// ⚠️ Cet écran est posé AU-DESSUS du Navigator (voir CoucheAppels) :
 /// pas de Tooltip, pas de champ texte, pas de dialogue ici (il n'y a pas
-/// d'Overlay à ce niveau).
+/// d'Overlay à ce niveau). Tout est donc visible directement à l'écran,
+/// y compris les messages rapides.
 class AppelEntrantScreen extends StatefulWidget {
   const AppelEntrantScreen({super.key, required this.appel});
 
@@ -27,8 +30,11 @@ class _AppelEntrantScreenState extends State<AppelEntrantScreen>
     duration: const Duration(milliseconds: 1800),
   )..repeat();
 
-  /// Le panneau « Refuser avec un message » est-il ouvert ?
-  bool _choixMessage = false;
+  static const _messagesRapides = [
+    'Je suis occupé, je vous rappelle plus tard.',
+    'Je suis en réunion, je vous rappelle.',
+    'Je ne peux pas répondre, écrivez-moi.',
+  ];
 
   @override
   void dispose() {
@@ -44,153 +50,182 @@ class _AppelEntrantScreenState extends State<AppelEntrantScreen>
     final nom = masque
         ? 'Numéro masqué'
         : contact?.nom ?? appel.nomAffiche ?? appel.numero;
-    final groupes = contact?.groupes.map((g) => groupesAffiches[g]!.$1).join(' · ');
+    final groupes = contact?.groupes
+        .map((g) => groupesAffiches[g]!.$1)
+        .join(' · ');
+    final vert = couleurDe(TypeAction.sonner);
 
     return Material(
       color: Couleurs.encre,
       child: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Column(
-                children: [
-                  const Spacer(flex: 2),
-                  const Text(
-                    'APPEL ENTRANT',
-                    style: TextStyle(
-                      color: Colors.white54,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 3,
-                    ),
+        child: LayoutBuilder(
+          builder: (context, contraintes) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: contraintes.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  // Colonne de 480 px au plus, centrée (écran large).
+                  padding: EdgeInsets.symmetric(
+                    horizontal: math.max(24, (contraintes.maxWidth - 480) / 2),
+                    vertical: 24,
                   ),
-                  const SizedBox(height: 28),
-                  // Avatar avec des ondes qui s'élargissent
-                  SizedBox(
-                    width: 190,
-                    height: 190,
-                    child: AnimatedBuilder(
-                      animation: _ondes,
-                      builder: (context, _) => Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          for (final decalage in const [0.0, 0.5])
-                            _Onde(progression: (_ondes.value + decalage) % 1),
-                          Container(
-                            width: 112,
-                            height: 112,
-                            decoration: const BoxDecoration(
-                              color: Couleurs.signal,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: masque
-                                ? const Icon(Icons.visibility_off_rounded,
-                                    color: Colors.white, size: 44)
-                                : Text(
-                                    initiale(nom),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 46,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'APPEL ENTRANT',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 2.5,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Avatar avec des ondes qui s'élargissent
+                      Center(
+                        child: SizedBox(
+                          width: 160,
+                          height: 160,
+                          child: AnimatedBuilder(
+                            animation: _ondes,
+                            builder: (context, _) => Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                for (final decalage in const [0.0, 0.5])
+                                  _Onde(
+                                    progression: (_ondes.value + decalage) % 1,
+                                    couleur: vert,
                                   ),
+                                Container(
+                                  width: 96,
+                                  height: 96,
+                                  decoration: BoxDecoration(
+                                    color: vert,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: masque
+                                      ? const Icon(
+                                          Icons.visibility_off_rounded,
+                                          color: Colors.white,
+                                          size: 42,
+                                        )
+                                      : Text(
+                                          initiale(nom),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 42,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Nom (ou numéro) en très gros : il rétrécit plutôt
+                      // que d'être coupé.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          nom,
+                          key: const Key('nom-appelant'),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 44,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                            fontFeatures: chiffresFixes,
+                          ),
+                        ),
+                      ),
+                      if (!masque && nom != appel.numero)
+                        Text(
+                          appel.numero,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 20,
+                            fontFeatures: chiffresFixes,
+                          ),
+                        ),
+                      if (groupes != null && groupes.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Couleurs.encreClair,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              groupes,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const Spacer(),
+                      const SizedBox(height: 24),
+                      // Message rapide : visible, sans menu caché.
+                      const Text(
+                        'Refuser avec un message',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final texte in _messagesRapides)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _MessageRapide(
+                            texte: texte,
+                            onTap: () =>
+                                Services.etat.refuserAvecMessage(texte),
+                          ),
+                        ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _GrosBouton(
+                              couleur: couleurDe(TypeAction.rejeter),
+                              icone: Icons.call_end_rounded,
+                              libelle: 'Raccrocher',
+                              onTap: Services.etat.refuser,
+                            ),
+                          ),
+                          // Bien séparés : pas de mauvais geste.
+                          const SizedBox(width: 32),
+                          Expanded(
+                            child: _GrosBouton(
+                              couleur: vert,
+                              icone: Icons.call_rounded,
+                              libelle: 'Décrocher',
+                              onTap: Services.etat.decrocher,
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(
-                      nom,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  if (!masque && nom != appel.numero)
-                    Text(
-                      appel.numero,
-                      style: const TextStyle(
-                        color: Colors.white60,
-                        fontSize: 16,
-                        fontFeatures: chiffresFixes,
-                      ),
-                    ),
-                  if (groupes != null && groupes.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: Couleurs.encreClair,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(groupes,
-                          style: const TextStyle(
-                              color: Colors.white70, fontSize: 12)),
-                    ),
-                  ],
-                  const Spacer(flex: 3),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _GrosBouton(
-                        couleur: Couleurs.rouge,
-                        icone: Icons.call_end_rounded,
-                        libelle: 'Raccrocher',
-                        onTap: Services.etat.refuser,
-                      ),
-                      const SizedBox(width: 72),
-                      _GrosBouton(
-                        couleur: Couleurs.vert,
-                        icone: Icons.call_rounded,
-                        libelle: 'Décrocher',
-                        onTap: Services.etat.decrocher,
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 120),
-                ],
-              ),
-            ),
-            Positioned(
-              left: 24,
-              bottom: 24,
-              child: _PetitBouton(
-                icone: Icons.sms_outlined,
-                libelle: 'Message rapide',
-                onTap: () => setState(() => _choixMessage = !_choixMessage),
-              ),
-            ),
-            Positioned(
-              right: 24,
-              bottom: 24,
-              child: _PetitBouton(
-                icone: Icons.contacts_rounded,
-                libelle: 'Contacts',
-                // TODO(équipe) : ouvrir / créer la fiche de l'appelant.
-                onTap: () {},
-              ),
-            ),
-            if (_choixMessage)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 96,
-                child: _VoletMessages(
-                  onChoisi: Services.etat.refuserAvecMessage,
-                  onFermer: () => setState(() => _choixMessage = false),
                 ),
               ),
-          ],
+            ),
+          ),
         ),
       ),
     );
@@ -198,13 +233,14 @@ class _AppelEntrantScreenState extends State<AppelEntrantScreen>
 }
 
 class _Onde extends StatelessWidget {
-  const _Onde({required this.progression});
+  const _Onde({required this.progression, required this.couleur});
 
   final double progression;
+  final Color couleur;
 
   @override
   Widget build(BuildContext context) {
-    final taille = 112 + 78 * progression;
+    final taille = 96 + 64 * progression;
     return Opacity(
       opacity: (1 - progression).clamp(0.0, 1.0),
       child: Container(
@@ -212,13 +248,14 @@ class _Onde extends StatelessWidget {
         height: taille,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Couleurs.signal.withValues(alpha: 0.22),
+          color: couleur.withValues(alpha: 0.35),
         ),
       ),
     );
   }
 }
 
+/// Décrocher / Raccrocher : large, haut, icône + libellé.
 class _GrosBouton extends StatelessWidget {
   const _GrosBouton({
     required this.couleur,
@@ -234,127 +271,78 @@ class _GrosBouton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Material(
-          color: couleur,
-          shape: const CircleBorder(),
-          elevation: 6,
-          shadowColor: couleur.withValues(alpha: 0.5),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(
-              width: 78,
-              height: 78,
-              child: Icon(icone, color: Colors.white, size: 34),
+    return Semantics(
+      button: true,
+      label: libelle,
+      excludeSemantics: true,
+      child: Material(
+        color: couleur,
+        borderRadius: BorderRadius.circular(24),
+        elevation: 6,
+        shadowColor: couleur.withValues(alpha: 0.5),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: SizedBox(
+            height: 96,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icone, color: Colors.white, size: 36),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    libelle,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        Text(libelle,
-            style: const TextStyle(color: Colors.white70, fontSize: 13)),
-      ],
+      ),
     );
   }
 }
 
-class _PetitBouton extends StatelessWidget {
-  const _PetitBouton({
-    required this.icone,
-    required this.libelle,
-    required this.onTap,
-  });
+/// Un message rapide : refuse l'appel et envoie ce texte à l'appelant.
+class _MessageRapide extends StatelessWidget {
+  const _MessageRapide({required this.texte, required this.onTap});
 
-  final IconData icone;
-  final String libelle;
+  final String texte;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Material(
-          color: Couleurs.encreClair,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(
-              width: 54,
-              height: 54,
-              child: Icon(icone, color: Colors.white, size: 24),
+    return Material(
+      color: Couleurs.encreClair,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                const Icon(Icons.sms_outlined, color: Colors.white, size: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    texte,
+                    style: const TextStyle(color: Colors.white, fontSize: 16),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(libelle,
-            style: const TextStyle(color: Colors.white60, fontSize: 12)),
-      ],
-    );
-  }
-}
-
-/// Panneau « Refuser avec un message » (pas de dialogue possible ici,
-/// l'écran est au-dessus du Navigator).
-class _VoletMessages extends StatelessWidget {
-  const _VoletMessages({required this.onChoisi, required this.onFermer});
-
-  final void Function(String texte) onChoisi;
-  final VoidCallback onFermer;
-
-  static const _messages = [
-    'Je suis occupé, je vous rappelle plus tard.',
-    'Je suis en réunion, je vous rappelle.',
-    'Je ne peux pas répondre, écrivez-moi.',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Padding(
-                padding: EdgeInsets.only(left: 16),
-                child: Text(
-                  'Refuser avec un message',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-              const Spacer(),
-              IconButton(
-                onPressed: onFermer,
-                icon: const Icon(Icons.close_rounded),
-              ),
-            ],
-          ),
-          for (final texte in _messages)
-            InkWell(
-              onTap: () => onChoisi(texte),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(
-                  children: [
-                    const Icon(Icons.sms_outlined, size: 20),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(texte)),
-                  ],
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

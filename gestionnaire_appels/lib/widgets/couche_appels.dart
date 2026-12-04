@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../models/modeles.dart';
 import '../screens/appel_entrant_screen.dart';
 import '../services/etat_appels.dart';
 import '../services/services.dart';
@@ -100,7 +101,9 @@ class _BarreAppelEnCoursState extends State<BarreAppelEnCours> {
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: enCommunication ? Couleurs.vert : Couleurs.ambre,
+                  color: enCommunication
+                      ? couleurDe(TypeAction.sonner)
+                      : Couleurs.ambre,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -117,6 +120,7 @@ class _BarreAppelEnCoursState extends State<BarreAppelEnCours> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
+                        fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -125,8 +129,8 @@ class _BarreAppelEnCoursState extends State<BarreAppelEnCours> {
                           ? chrono(DateTime.now().difference(debut))
                           : 'Ça sonne…',
                       style: const TextStyle(
-                        color: Colors.white60,
-                        fontSize: 12,
+                        color: Colors.white70,
+                        fontSize: 15,
                         fontFeatures: chiffresFixes,
                       ),
                     ),
@@ -136,10 +140,10 @@ class _BarreAppelEnCoursState extends State<BarreAppelEnCours> {
               FilledButton.icon(
                 onPressed: Services.etat.raccrocher,
                 style: FilledButton.styleFrom(
-                  backgroundColor: Couleurs.rouge,
+                  backgroundColor: couleurDe(TypeAction.rejeter),
                   foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
                 icon: const Icon(Icons.call_end_rounded, size: 18),
                 label: const Text('Raccrocher'),
