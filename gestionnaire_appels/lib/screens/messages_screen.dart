@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/en_tete_page.dart';
 import '../widgets/formats.dart';
 import '../widgets/ligne_journal.dart' show Avatar, appelerDepuis;
+import 'clavier_screen.dart';
 
 /// Onglet « Messages » : les messages texte SIP reçus, du plus récent au
 /// plus ancien (ex. « Je suis en réunion… » quand quelqu'un a refusé
@@ -44,19 +45,19 @@ class MessagesScreen extends StatelessWidget {
               ? 'Messages texte reçus'
               : '${messages.length} message${messages.length > 1 ? 's' : ''} reçu${messages.length > 1 ? 's' : ''}',
         ),
-        if (messages.isEmpty) const _EtatVide(),
+        if (messages.isEmpty)
+          EtatVide(
+            icone: Icons.sms_outlined,
+            titre: 'Aucun message pour le moment',
+            texte: 'Quand quelqu’un refuse votre appel avec un message '
+                'rapide, son message apparaît ici.',
+            action: 'Passer un appel',
+            onAction: () => ouvrirClavier(context),
+          ),
         for (final jour in parJour.entries) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(28, 8, 28, 10),
-            child: Text(
-              jour.key.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.4,
-                color: Couleurs.texteDoux,
-              ),
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: TitreSection(jour.key),
           ),
           for (final message in jour.value)
             Padding(
@@ -107,6 +108,7 @@ class _LigneMessage extends StatelessWidget {
                         nom,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
+                          fontSize: 17,
                           fontWeight: FontWeight.w700,
                           color: Couleurs.texte,
                         ),
@@ -115,7 +117,7 @@ class _LigneMessage extends StatelessWidget {
                     Text(
                       heureMinute(message.recuLe),
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 15,
                         color: Couleurs.texteDoux,
                         fontFeatures: chiffresFixes,
                       ),
@@ -126,7 +128,7 @@ class _LigneMessage extends StatelessWidget {
                   Text(
                     message.numero,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 15,
                       color: Couleurs.texteDoux,
                       fontFeatures: chiffresFixes,
                     ),
@@ -134,7 +136,8 @@ class _LigneMessage extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   message.texte,
-                  style: const TextStyle(color: Couleurs.texte, height: 1.35),
+                  style: const TextStyle(
+                      fontSize: 16, color: Couleurs.texte, height: 1.35),
                 ),
               ],
             ),
@@ -143,48 +146,9 @@ class _LigneMessage extends StatelessWidget {
             IconButton(
               onPressed: () => appelerDepuis(context, message.numero),
               tooltip: 'Rappeler',
-              color: Couleurs.vert,
+              color: Couleurs.encre,
               icon: const Icon(Icons.call_rounded),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EtatVide extends StatelessWidget {
-  const _EtatVide();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 48, 28, 0),
-      child: Column(
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: Couleurs.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: Couleurs.trait),
-            ),
-            child: const Icon(Icons.sms_outlined,
-                size: 30, color: Couleurs.texteDoux),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Aucun message pour le moment',
-            style: TextStyle(
-                fontSize: 16, fontWeight: FontWeight.w700, color: Couleurs.texte),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Quand quelqu’un refuse votre appel avec un message rapide, '
-            'son message apparaîtra ici.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Couleurs.texteDoux),
-          ),
         ],
       ),
     );

@@ -42,7 +42,8 @@ class _Fiche extends StatelessWidget {
 
   final Contact contact;
 
-  Future<void> _basculer(GroupeContact groupe, bool actif) {
+  Future<void> _basculer(
+      BuildContext context, GroupeContact groupe, bool actif) async {
     final groupes = {...contact.groupes};
     if (actif) {
       groupes.add(groupe);
@@ -52,7 +53,12 @@ class _Fiche extends StatelessWidget {
     } else {
       groupes.remove(groupe);
     }
-    return Services.contacts.enregistrer(contact.copyWith(groupes: groupes));
+    await Services.contacts.enregistrer(contact.copyWith(groupes: groupes));
+    if (context.mounted) {
+      final libelle = groupesAffiches[groupe]!.$1;
+      confirmer(context,
+          '${contact.nom} : $libelle ${actif ? 'activé' : 'désactivé'}');
+    }
   }
 
   Future<void> _supprimer(BuildContext context) async {
@@ -77,7 +83,9 @@ class _Fiche extends StatelessWidget {
     );
     if (ok != true) return;
     await Services.contacts.supprimer(contact.id);
-    if (context.mounted) Navigator.pop(context);
+    if (!context.mounted) return;
+    confirmer(context, 'Contact « ${contact.nom} » supprimé');
+    Navigator.pop(context);
   }
 
   @override
@@ -132,7 +140,7 @@ class _Fiche extends StatelessWidget {
                     contact.numero,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 18,
                       color: Couleurs.texteDoux,
                       fontFeatures: chiffresFixes,
                     ),
@@ -142,7 +150,7 @@ class _Fiche extends StatelessWidget {
                     child: FilledButton.icon(
                       onPressed: () => appelerDepuis(context, contact.numero),
                       style: FilledButton.styleFrom(
-                        backgroundColor: Couleurs.vert,
+                        backgroundColor: couleurDe(TypeAction.sonner),
                       ),
                       icon: const Icon(Icons.call_rounded),
                       label: const Text('Appeler'),
@@ -159,7 +167,7 @@ class _Fiche extends StatelessWidget {
                             ) in groupesAffiches.entries)
                           SwitchListTile(
                             value: contact.estDans(groupe),
-                            onChanged: (v) => _basculer(groupe, v),
+                            onChanged: (v) => _basculer(context, groupe, v),
                             secondary: Icon(icone),
                             title: Text(libelle),
                             subtitle: Text(aide),
@@ -170,12 +178,12 @@ class _Fiche extends StatelessWidget {
                   const SizedBox(height: 28),
                   TitreSection('Historique (${historique.length})'),
                   if (historique.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Text(
-                        'Aucun appel avec ce contact pour le moment.',
-                        style: TextStyle(color: Couleurs.texteDoux),
-                      ),
+                    EtatVide(
+                      icone: Icons.call_outlined,
+                      titre: 'Aucun appel pour le moment',
+                      texte: 'Les appels avec ${contact.nom} apparaîtront ici.',
+                      action: 'Appeler ${contact.nom}',
+                      onAction: () => appelerDepuis(context, contact.numero),
                     ),
                   for (final appel in historique)
                     LigneJournal(appel: appel, afficherNom: false),

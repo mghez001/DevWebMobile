@@ -38,21 +38,13 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => ouvrirFicheContact(context),
-        tooltip: 'Nouveau contact',
-        child: const Icon(Icons.person_add_alt_1_rounded),
-      ),
-      body: StreamBuilder<List<Appel>>(
-        stream: Services.journal.surveiller(),
-        builder: (context, snapJournal) => StreamBuilder<List<Contact>>(
-          stream: Services.contacts.surveiller(),
-          builder: (context, snapContacts) => _contenu(
-            snapContacts.data ?? const [],
-            snapJournal.data ?? const [],
-          ),
+    return StreamBuilder<List<Appel>>(
+      stream: Services.journal.surveiller(),
+      builder: (context, snapJournal) => StreamBuilder<List<Contact>>(
+        stream: Services.contacts.surveiller(),
+        builder: (context, snapContacts) => _contenu(
+          snapContacts.data ?? const [],
+          snapJournal.data ?? const [],
         ),
       ),
     );
@@ -72,12 +64,23 @@ class _ContactsScreenState extends State<ContactsScreen> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: TextField(
-            controller: _recherche,
-            onChanged: (_) => setState(() {}),
-            decoration: champ('Rechercher un nom ou un numéro',
-                    icone: Icons.search_rounded)
-                .copyWith(fillColor: Couleurs.surface),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _recherche,
+                  onChanged: (_) => setState(() {}),
+                  decoration: champ('Rechercher', icone: Icons.search_rounded)
+                      .copyWith(fillColor: Couleurs.surface),
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton.icon(
+                onPressed: () => ouvrirFicheContact(context),
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                label: const Text('Ajouter'),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 14),
@@ -106,17 +109,25 @@ class _ContactsScreenState extends State<ContactsScreen> {
         ),
         const SizedBox(height: 18),
         if (visibles.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(
-              tous.isEmpty
-                  ? 'Aucun contact.\nAjoute-en un avec le bouton +, ou '
-                      "depuis le journal quand quelqu'un t'appelle."
-                  : 'Aucun contact ne correspond.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Couleurs.texteDoux),
-            ),
-          ),
+          tous.isEmpty
+              ? EtatVide(
+                  icone: Icons.people_outline_rounded,
+                  titre: 'Aucun contact',
+                  texte: 'Ajoutez-en un, ou appuyez sur un appel du journal '
+                      'pour enregistrer son numéro.',
+                  action: 'Ajouter un contact',
+                  onAction: () => ouvrirFicheContact(context),
+                )
+              : EtatVide(
+                  icone: Icons.search_off_rounded,
+                  titre: 'Aucun contact ne correspond',
+                  texte: 'Vérifiez le nom ou le numéro, ou changez de groupe.',
+                  action: 'Tout afficher',
+                  onAction: () => setState(() {
+                    _recherche.clear();
+                    _groupe = null;
+                  }),
+                ),
         for (final c in visibles)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -174,7 +185,7 @@ class _CarteContact extends StatelessWidget {
                             contact.nom,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: 17,
                               fontWeight: FontWeight.w700,
                               color: Couleurs.texte,
                             ),
@@ -185,7 +196,7 @@ class _CarteContact extends StatelessWidget {
                             padding: const EdgeInsets.only(left: 6),
                             child: Icon(
                               groupesAffiches[g]!.$3,
-                              size: 15,
+                              size: 18,
                               color: switch (g) {
                                 GroupeContact.favori => Couleurs.signal,
                                 GroupeContact.bloque => Couleurs.rouge,
@@ -202,7 +213,7 @@ class _CarteContact extends StatelessWidget {
                           : '${contact.numero} · ${libelleJour(d.debut, DateTime.now())}, ${heureMinute(d.debut)}',
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 15,
                         color: Couleurs.texteDoux,
                         fontFeatures: chiffresFixes,
                       ),
@@ -214,7 +225,7 @@ class _CarteContact extends StatelessWidget {
                 tooltip: 'Appeler',
                 onPressed: () => appelerDepuis(context, contact.numero),
                 icon: const Icon(Icons.call_rounded,
-                    color: Couleurs.encre, size: 20),
+                    color: Couleurs.encre, size: 22),
               ),
             ],
           ),

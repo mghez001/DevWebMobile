@@ -68,7 +68,7 @@ class AgendaScreen extends StatelessWidget {
             child: Text(
               jour.key,
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: 17,
                 fontWeight: FontWeight.w700,
                 color: Couleurs.texte,
               ),
@@ -113,7 +113,7 @@ class _BandeauEtat extends StatelessWidget {
           .map((e) => e.fin)
           .reduce((a, b) => a.isAfter(b) ? a : b);
       icone = Icons.beach_access_rounded;
-      couleur = Couleurs.ambre;
+      couleur = couleurDe(TypeAction.messagerie);
       titre = 'En vacances';
       detail =
           'Retour le ${_jourMois(_jourRetour(fin))} · '
@@ -121,12 +121,12 @@ class _BandeauEtat extends StatelessWidget {
     } else if (rendezVous.isNotEmpty) {
       final e = rendezVous.first;
       icone = Icons.event_busy_rounded;
-      couleur = Couleurs.signal;
+      couleur = couleurDe(TypeAction.messagerie);
       titre = 'En rendez-vous jusqu\'à ${heureMinute(e.fin)}';
       detail = '« ${e.titre} » · messagerie + SMS à l\'appelant';
     } else {
       icone = Icons.check_circle_rounded;
-      couleur = Couleurs.vert;
+      couleur = couleurDe(TypeAction.sonner);
       titre = 'Disponible';
       detail = 'Aucun rendez-vous en cours';
     }
@@ -147,10 +147,10 @@ class _BandeauEtat extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: couleur.withValues(alpha: 0.18),
+              color: couleur,
               shape: BoxShape.circle,
             ),
-            child: Icon(icone, color: couleur, size: 26),
+            child: Icon(icone, color: Colors.white, size: 26),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -160,17 +160,17 @@ class _BandeauEtat extends StatelessWidget {
                 Text(
                   'EN CE MOMENT',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                    color: Colors.white.withValues(alpha: 0.6),
+                    letterSpacing: 1.2,
+                    color: Colors.white.withValues(alpha: 0.75),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   titre,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: 22,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
@@ -179,8 +179,8 @@ class _BandeauEtat extends StatelessWidget {
                 Text(
                   detail,
                   style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.white.withValues(alpha: 0.75),
+                    fontSize: 16,
+                    color: Colors.white.withValues(alpha: 0.85),
                   ),
                 ),
               ],
@@ -208,11 +208,11 @@ class _CarteEvenement extends StatelessWidget {
     final enCours = e.enCours(maintenant);
     final vacances = _estVacances(e);
     final journee = _journeeEntiere(e);
-    final couleur = vacances
-        ? Couleurs.ambre
-        : enCours
-        ? Couleurs.signal
-        : Couleurs.bleu;
+    // Un rendez-vous ou des vacances envoient sur la messagerie (orange) ;
+    // un événement sans effet reste gris.
+    final couleur = vacances || e.occupe
+        ? couleurDe(TypeAction.messagerie)
+        : Couleurs.texteDoux;
 
     return Carte(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -222,7 +222,7 @@ class _CarteEvenement extends StatelessWidget {
           children: [
             // Colonne des heures
             SizedBox(
-              width: 58,
+              width: 64,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: journee
@@ -230,6 +230,7 @@ class _CarteEvenement extends StatelessWidget {
                         Text(
                           'Journée',
                           style: TextStyle(
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: Couleurs.texte,
                           ),
@@ -239,6 +240,7 @@ class _CarteEvenement extends StatelessWidget {
                         Text(
                           heureMinute(e.debut),
                           style: const TextStyle(
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: Couleurs.texte,
                             fontFeatures: chiffresFixes,
@@ -248,7 +250,7 @@ class _CarteEvenement extends StatelessWidget {
                         Text(
                           heureMinute(e.fin),
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: 15,
                             color: Couleurs.texteDoux,
                             fontFeatures: chiffresFixes,
                           ),
@@ -275,7 +277,7 @@ class _CarteEvenement extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: 17,
                       fontWeight: FontWeight.w700,
                       color: Couleurs.texte,
                     ),
@@ -286,7 +288,7 @@ class _CarteEvenement extends StatelessWidget {
                       'Du ${_jourMois(e.debut)} au '
                       '${_jourMois(_jourRetour(e.fin).subtract(const Duration(days: 1)))}',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: 15,
                         color: Couleurs.texteDoux,
                       ),
                     ),
@@ -298,9 +300,11 @@ class _CarteEvenement extends StatelessWidget {
                     children: [
                       if (enCours) const _Puce('En cours', Couleurs.signal),
                       if (vacances)
-                        const _Puce('Vacances', Couleurs.ambre)
+                        _Puce('Vacances : messagerie',
+                            couleurDe(TypeAction.messagerie))
                       else if (e.occupe)
-                        const _Puce('Bloque les appels', Couleurs.bleu)
+                        _Puce('Appels : messagerie',
+                            couleurDe(TypeAction.messagerie))
                       else
                         const _Puce(
                           'Sans effet sur les appels',
@@ -336,8 +340,8 @@ class _Puce extends StatelessWidget {
       child: Text(
         texte,
         style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
           color: couleur,
         ),
       ),
@@ -373,8 +377,8 @@ class _EtatVide extends StatelessWidget {
           const Text(
             'Aucun rendez-vous',
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
               color: Couleurs.texte,
             ),
           ),
@@ -383,7 +387,12 @@ class _EtatVide extends StatelessWidget {
             'Les rendez-vous des 7 prochains jours de l\'agenda du téléphone '
             'apparaîtront ici.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Couleurs.texteDoux),
+            style: TextStyle(fontSize: 16, color: Couleurs.texteDoux),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.tonal(
+            onPressed: () => ouvrirParametres(context),
+            child: const Text('Ouvrir le mode démo'),
           ),
         ],
       ),

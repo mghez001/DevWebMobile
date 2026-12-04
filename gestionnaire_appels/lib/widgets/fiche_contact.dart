@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/modeles.dart';
 import '../services/services.dart';
+import '../theme.dart';
 
 /// Libellé, explication et icône de chaque groupe (cases à cocher).
 const groupesAffiches = <GroupeContact, (String, String, IconData)>{
@@ -75,12 +76,17 @@ class _FicheContactState extends State<_FicheContact> {
     await Services.contacts.enregistrer(
       Contact(id: id, nom: nom, numero: numero, groupes: {..._groupes}),
     );
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    confirmer(context,
+        widget.existant == null ? 'Contact « $nom » ajouté' : 'Contact « $nom » modifié');
+    Navigator.pop(context);
   }
 
   Future<void> _supprimer() async {
     await Services.contacts.supprimer(widget.existant!.id);
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    confirmer(context, 'Contact « ${widget.existant!.nom} » supprimé');
+    Navigator.pop(context);
   }
 
   @override
@@ -122,7 +128,7 @@ class _FicheContactState extends State<_FicheContact> {
         if (widget.existant != null)
           TextButton(
             onPressed: _supprimer,
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: Couleurs.rouge),
             child: const Text('Supprimer'),
           ),
         TextButton(
