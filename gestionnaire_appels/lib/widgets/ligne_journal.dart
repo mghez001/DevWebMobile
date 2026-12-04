@@ -10,7 +10,7 @@ class PresentationAppel {
   const PresentationAppel({
     required this.icone,
     required this.couleur,
-    required this.titre,
+    required this.issue,
     this.motif,
     this.filtre = false,
   });
@@ -18,64 +18,90 @@ class PresentationAppel {
   final IconData icone;
   final Color couleur;
 
-  /// Ex. « Envoyé sur la messagerie », « Décroché · 3 min 07 ».
-  final String titre;
+  /// Ce qui est arrivé, en un mot : « Messagerie », « Décroché · 3 min 07 ».
+  final String issue;
 
-  /// Explication du moteur (ex. « Numéro masqué »), si elle est utile.
+  /// Pourquoi, en minuscules : « en rendez-vous », « numéro masqué ».
   final String? motif;
 
   /// L'appel a été traité automatiquement par une règle.
   final bool filtre;
+
+  /// La phrase du sous-titre : « Messagerie : en rendez-vous ».
+  String get phrase => motif == null ? issue : '$issue : $motif';
 }
 
+/// « En rendez-vous » → « en rendez-vous ».
+String _minuscule(String s) =>
+    s.isEmpty ? s : '${s[0].toLowerCase()}${s.substring(1)}';
+
+/// Mêmes couleurs et icônes que les actions des règles (theme.dart) :
+/// décroché = sonner (vert), messagerie (orange), rejeté (rouge),
+/// renvoyé (bleu). Manqué : rouge ; émis : gris.
 PresentationAppel presenter(Appel a) {
   final regle = a.regleAppliquee;
-  final auto = regle != null && regle != 'Rejet manuel';
+  final motif = regle == null ? null : _minuscule(regle);
   switch (a.issue) {
     case IssueAppel.emis:
       return PresentationAppel(
         icone: Icons.call_made_rounded,
         couleur: Couleurs.texteDoux,
-        titre: a.duree > Duration.zero
-            ? 'Appel émis · ${formaterDuree(a.duree)}'
-            : 'Appel émis · sans réponse',
+        issue: a.duree > Duration.zero
+            ? 'Émis · ${formaterDuree(a.duree)}'
+            : 'Émis · sans réponse',
       );
     case IssueAppel.repondu:
       return PresentationAppel(
-        icone: Icons.call_received_rounded,
-        couleur: Couleurs.vert,
-        titre: 'Décroché · ${formaterDuree(a.duree)}',
-        motif: regle,
+        icone: iconeDe(TypeAction.sonner),
+        couleur: couleurDe(TypeAction.sonner),
+        issue: motif == null
+            ? 'Décroché · ${formaterDuree(a.duree)}'
+            : 'Décroché · ${formaterDuree(a.duree)} · $motif',
       );
     case IssueAppel.manque:
       return PresentationAppel(
         icone: Icons.call_missed_rounded,
         couleur: Couleurs.rouge,
-        titre: 'Appel manqué',
-        motif: regle,
+        issue: motif == null ? 'Manqué' : 'Manqué · $motif',
       );
     case IssueAppel.rejete:
+      if (regle == null || regle == 'Rejet manuel') {
+        return PresentationAppel(
+          icone: iconeDe(TypeAction.rejeter),
+          couleur: couleurDe(TypeAction.rejeter),
+          issue: 'Refusé par vous',
+        );
+      }
+      const prefixeMessage = 'Message rapide : ';
+      if (regle.startsWith(prefixeMessage)) {
+        return PresentationAppel(
+          icone: Icons.sms_rounded,
+          couleur: couleurDe(TypeAction.rejeter),
+          issue: 'Refusé avec un message',
+          motif: '« ${regle.substring(prefixeMessage.length)} »',
+        );
+      }
       return PresentationAppel(
-        icone: Icons.block_rounded,
-        couleur: Couleurs.rouge,
-        titre: auto ? 'Rejeté automatiquement' : 'Refusé',
-        motif: auto ? regle : null,
-        filtre: auto,
+        icone: iconeDe(TypeAction.rejeter),
+        couleur: couleurDe(TypeAction.rejeter),
+        issue: 'Rejeté',
+        motif: motif,
+        filtre: true,
       );
     case IssueAppel.redirige:
       return PresentationAppel(
-        icone: Icons.phone_forwarded_rounded,
-        couleur: Couleurs.ambre,
-        titre: 'Redirigé automatiquement',
-        motif: regle,
+        icone: iconeDe(TypeAction.rediriger),
+        couleur: couleurDe(TypeAction.rediriger),
+        issue: 'Transféré',
+        motif: motif,
         filtre: true,
       );
     case IssueAppel.messagerie:
       return PresentationAppel(
-        icone: Icons.voicemail_rounded,
-        couleur: Couleurs.bleu,
-        titre: 'Envoyé sur la messagerie',
-        motif: regle,
+        icone: iconeDe(TypeAction.messagerie),
+        couleur: couleurDe(TypeAction.messagerie),
+        issue: 'Messagerie',
+        motif: motif,
         filtre: true,
       );
   }
@@ -88,7 +114,9 @@ Future<void> appelerDepuis(BuildContext context, String numero) async {
     await Services.etat.appeler(numero);
   } catch (e) {
     final texte = e is StateError ? e.message : '$e';
-    messager?.showSnackBar(SnackBar(content: Text('Appel impossible : $texte')));
+    messager?.showSnackBar(
+      SnackBar(content: Text('Appel impossible : $texte')),
+    );
   }
 }
 
@@ -121,7 +149,9 @@ class Avatar extends StatelessWidget {
   }
 }
 
-/// Une carte du journal d'appels.
+/// Une ligne du journal : qui (nom ou numéro), l'issue (icône + couleur),
+/// l'heure, et en sous-titre la règle qui a décidé
+/// (« Messagerie : en rendez-vous »).
 class LigneJournal extends StatelessWidget {
   const LigneJournal({
     super.key,
@@ -144,153 +174,133 @@ class LigneJournal extends StatelessWidget {
     final titre = !afficherNom
         ? libelleJour(appel.debut, DateTime.now())
         : masque
-            ? 'Numéro masqué'
-            : contact?.nom ?? appel.numero;
+        ? 'Numéro masqué'
+        : contact?.nom ?? appel.numero;
+    final heure = heureMinute(appel.debut);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Couleurs.surface,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
+      child: Semantics(
+        button: onTap != null,
+        child: Material(
+          color: Couleurs.surface,
           borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-            child: Row(
-              children: [
-                // Icône de l'issue dans un rond teinté
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: p.couleur.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+              child: Row(
+                children: [
+                  // Icône de l'issue dans un rond de sa couleur
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: p.couleur.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(p.icone, color: p.couleur, size: 24),
                   ),
-                  child: Icon(p.icone, color: p.couleur, size: 22),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              titre,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: Couleurs.texte,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      titre,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        color: Couleurs.texte,
+                                      ),
+                                    ),
+                                  ),
+                                  if (contact?.estDans(GroupeContact.favori) ??
+                                      false)
+                                    const Padding(
+                                      padding: EdgeInsets.only(left: 6),
+                                      child: Icon(
+                                        Icons.star_rounded,
+                                        size: 18,
+                                        color: Couleurs.signal,
+                                      ),
+                                    ),
+                                  if (contact?.estDans(GroupeContact.bloque) ??
+                                      false)
+                                    const Padding(
+                                      padding: EdgeInsets.only(left: 6),
+                                      child: Icon(
+                                        Icons.block_rounded,
+                                        size: 17,
+                                        color: Couleurs.rouge,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            Text(
+                              heure,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: Couleurs.texteDoux,
+                                fontFeatures: chiffresFixes,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: p.issue,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: p.couleur,
+                                ),
+                              ),
+                              if (p.motif != null)
+                                TextSpan(text: ' : ${p.motif}'),
+                            ],
                           ),
-                          if (contact?.estDans(GroupeContact.favori) ?? false)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: Icon(Icons.star_rounded,
-                                  size: 16, color: Couleurs.signal),
-                            ),
-                          if (contact?.estDans(GroupeContact.bloque) ?? false)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
-                              child: Icon(Icons.block_rounded,
-                                  size: 15, color: Couleurs.rouge),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        p.titre,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: p.couleur,
-                          fontFeatures: chiffresFixes,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.3,
+                            color: Couleurs.texteDoux,
+                            fontFeatures: chiffresFixes,
+                          ),
                         ),
-                      ),
-                      if (p.motif != null) ...[
-                        const SizedBox(height: 6),
-                        _Motif(texte: p.motif!, filtre: p.filtre),
                       ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      heureMinute(appel.debut),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Couleurs.texteDoux,
-                        fontFeatures: chiffresFixes,
-                      ),
                     ),
-                    if (contact != null && afficherNom)
-                      Text(
-                        appel.numero,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Couleurs.texteDoux,
-                          fontFeatures: chiffresFixes,
-                        ),
+                  ),
+                  if (!masque)
+                    IconButton(
+                      tooltip: 'Rappeler',
+                      onPressed: () => appelerDepuis(context, appel.numero),
+                      icon: const Icon(
+                        Icons.call_rounded,
+                        color: Couleurs.encre,
+                        size: 22,
                       ),
-                  ],
-                ),
-                if (!masque)
-                  IconButton(
-                    tooltip: 'Rappeler',
-                    onPressed: () => appelerDepuis(context, appel.numero),
-                    icon: const Icon(Icons.call_rounded,
-                        color: Couleurs.encre, size: 20),
-                  )
-                else
-                  const SizedBox(width: 12),
-              ],
+                    )
+                  else
+                    const SizedBox(width: 12),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Petite pastille grise avec l'explication du moteur.
-class _Motif extends StatelessWidget {
-  const _Motif({required this.texte, required this.filtre});
-
-  final String texte;
-  final bool filtre;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: Couleurs.fond,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            filtre ? Icons.auto_awesome_rounded : Icons.info_outline_rounded,
-            size: 13,
-            color: filtre ? Couleurs.signal : Couleurs.texteDoux,
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              filtre ? 'Filtré · $texte' : texte,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: Couleurs.texteDoux),
-            ),
-          ),
-        ],
       ),
     );
   }
