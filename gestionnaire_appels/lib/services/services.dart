@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../models/modeles.dart';
 import '../repositories/repositories.dart';
@@ -90,6 +90,11 @@ class Services {
     rafraichirAgenda();
     Timer.periodic(const Duration(minutes: 1), (_) => rafraichirAgenda());
   }
+
+  /// Tests de widgets : l'état de l'interface seulement, sans connexion
+  /// SIP, sans MCP et sans minuteur (à la place de [initialiser]).
+  @visibleForTesting
+  static void initialiserPourTests() => etat = EtatAppels(gestionnaire, sip);
 
   /// Relit l'agenda du téléphone. Dans Chrome, ne fait rien.
   static Future<void> rafraichirAgenda() async {
