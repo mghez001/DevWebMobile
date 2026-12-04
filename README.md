@@ -56,9 +56,22 @@ messagerie vocale, message rapide reçu par l'appelant, annonce pour les numéro
 
 ### Interface
 
-✅ Journal (vrais appels + règle qui a décidé) · ✅ Messages · ✅ Contacts et groupes · ✅ Paramètres
-(Ne pas déranger, renvoi vers un collègue, compte SIP) · ✅ Clavier · ✅ Règles (dans Paramètres : lister, activer, créer, modifier) · ✅ Agenda ·
-⏳ **jamais lancé sur Android** (tout est testé dans Chrome)
+Pensée **téléphone d'abord** (rien ne déborde à 360 px) et **lisible au vidéoprojecteur**
+(textes ≥ 16 px, contraste AA, zones tactiles ≥ 48 px). Thème clair seulement.
+
+| Écran | Ce qu'il montre | État |
+|---|---|---|
+| Navigation | 5 onglets : Journal, Messages, Contacts, Agenda, Règles. Moins de 700 px : barre en bas ; au-delà : barre latérale. Clavier = bouton rond, sur tous les onglets. Pastille des messages non lus | ✅ |
+| Accueil (Journal) | **Carte de statut** : ce qui arrive maintenant à un appel d'inconnu, en une phrase (« En rendez-vous jusqu'à 15:30 : messagerie + SMS »), calculée par le moteur. Dessous, **Ne pas déranger** et **Renvoi au collègue** en un geste | ✅ |
+| Journal | Chaque appel : qui, l'issue (icône + couleur), l'heure, et la règle qui a décidé (« Messagerie : en rendez-vous »). Filtres avec compteurs | ✅ |
+| Règles | Onglet à part entière : liste dans l'ordre du moteur, activer, créer, modifier. Éditeur en trois blocs **Qui / Quand / Alors** | ✅ |
+| Appel entrant | Nom ou numéro en très gros, Décrocher (vert) et Raccrocher (rouge) larges et séparés, messages rapides visibles | ✅ |
+| Paramètres | Engrenage ⚙ de l'en-tête : Ne pas déranger, renvoi, **Mode démo** (section repliable : heure simulée, rendez-vous et vacances de démo), compte SIP | ✅ |
+| Messages, Contacts, Agenda | Listes vides avec un bouton d'action ; bandeau de confirmation après chaque action | ✅ |
+| Android | | ⏳ **jamais lancé** (tout est testé dans Chrome) |
+
+**Une couleur par action**, partout (journal, règles, agenda, carte de statut), définie une seule fois
+dans `theme.dart` (`couleurDe`, `iconeDe`) : 🟩 sonner · 🟧 messagerie · 🟥 rejeter · 🟦 renvoyer.
 
 ## Démarrage rapide
 
@@ -117,8 +130,8 @@ Ports : **8080** appli web · **8088** SIP sur WebSocket (utilisé par l'appli) 
 
 1. Ouvrir **deux onglets** sur `http://localhost:8080` : chacun est un téléphone indépendant.
    Les deux démarrent connectés en 400.
-2. **Onglet 2** → bouton rond en haut à droite (ou *Paramètres* → *Serveur SIP*) → compte `500`, mot de passe `500`.
-3. **Onglet 2** → *Journal* → bouton Clavier → composer `400` → appeler.
+2. **Onglet 2** → bouton du compte en haut à droite (ou ⚙ *Paramètres* → *Serveur SIP*) → compte `500`, mot de passe `500`.
+3. **Onglet 2** → bouton rond du clavier (en bas à droite) → composer `400` → appeler.
 4. **Onglet 1** : l'écran d'appel entrant s'affiche. Après l'appel, le *Journal* indique la règle qui a décidé.
 
 **Problème de son ?** Composer `100` : sans écho, le souci vient du micro ou d'Asterisk, pas des règles.
@@ -130,7 +143,7 @@ Toujours : **onglet 1 = 400** (celui qui reçoit), **onglet 2 = 500** (celui qui
 
 | Pour tester | Faire | Résultat attendu |
 |---|---|---|
-| Messagerie vocale | Onglet 1 : *Paramètres* → *Ne pas déranger*. Onglet 2 appelle 400 | Annonce de messagerie, message déposé (`voicemail show users`) |
+| Messagerie vocale | Onglet 1 : *Ne pas déranger* (accueil ou *Paramètres*). Onglet 2 appelle 400 | Annonce de messagerie, message déposé (`voicemail show users`) |
 | Favori | Onglet 1 : ajouter 500 dans *Contacts*, groupe *Favori*, garder *Ne pas déranger* | Ça sonne quand même |
 | Bloqué | Onglet 1 : passer le contact 500 dans le groupe *Bloqué* | Messagerie |
 | Message rapide | Onglet 2 appelle 400. Onglet 1 : *Message rapide* → choisir un texte | Appel rejeté ; bandeau et onglet *Messages* dans l'onglet 2 |
@@ -190,12 +203,12 @@ la dernière sert à répéter et à enregistrer une **vidéo de secours** de la
 | # | Appel | Montre | Prêt ? |
 |---|---|---|---|
 | 1 | Un inconnu appelle, on décroche | L'appel, le journal | ✅ |
-| 2 | Même appel pendant un rendez-vous | Messagerie + SMS « disponible à 15:30 » reçu par l'appelant | ✅ *Paramètres* → *Mode démo* → *Rendez-vous en cours* (ou *Vacances en cours* : SMS « de retour le … »), puis *Effacer les données de démo* |
+| 2 | Même appel pendant un rendez-vous | Messagerie + SMS « disponible à 15:30 » reçu par l'appelant | ✅ ⚙ *Paramètres* → *Mode démo* (déplier) → *Rendez-vous en cours* (ou *Vacances en cours* : SMS « de retour le … »), puis *Effacer les données de démo*. La carte de statut de l'accueil l'annonce avant l'appel |
 | 3 | Un favori appelle en « Ne pas déranger » | La priorité des règles système | ✅ |
 | 4 | Démarchage (`9400`) puis numéro masqué (`8400`) | Le filtrage | ✅ |
 | 5 | On refuse avec un message rapide | Le message lu chez l'appelant | ✅ |
 | 6 | Le même numéro insiste (4 appels sans réponse) | L'anti-harcèlement | ✅ |
-| 7 | (option) Appel à 19h | La plage horaire (*Paramètres* → *Mode démo* → *Simuler l'heure*) | ✅ |
+| 7 | (option) Appel à 19h | La plage horaire (⚙ *Paramètres* → *Mode démo* → *Simuler l'heure*) | ✅ |
 
 ### P0 : bloquant pour la démo
 
@@ -508,7 +521,7 @@ DevWebMobile/
     ├── pubspec.yaml                 ← dépendances (sip_ua, flutter_webrtc)
     ├── lib/
     │   ├── main.dart                ← point d'entrée : Services.initialiser() puis l'interface
-    │   ├── theme.dart               ← couleurs et styles
+    │   ├── theme.dart               ← couleurs et styles ; couleurDe / iconeDe (une couleur par action)
     │   ├── models/modeles.dart      ← ⚠️ contrat commun : tous les objets échangés
     │   ├── services/
     │   │   ├── services.dart        ← assemblage : crée et relie toutes les briques
@@ -520,13 +533,24 @@ DevWebMobile/
     │   │       └── sip_service_ua.dart  ← implémentation réelle avec sip_ua
     │   ├── repositories/repositories.dart ← contacts, règles, calendrier, journal, messages (en mémoire)
     │   ├── screens/
-    │   │   ├── accueil_screen.dart      ← navigation : Journal · Messages · Contacts · Paramètres
-    │   │   ├── appel_entrant_screen.dart ← écran plein d'appel entrant (+ message rapide)
-    │   │   ├── journal_screen.dart, messages_screen.dart, contacts_screen.dart,
-    │   │   ├── contact_detail_screen.dart, parametres_screen.dart, clavier_screen.dart
+    │   │   ├── accueil_screen.dart      ← navigation : Journal · Messages · Contacts · Agenda · Règles
+    │   │   ├── journal_screen.dart      ← accueil : carte de statut, réglages rapides, journal
+    │   │   ├── liste_regles_screen.dart ← onglet Règles (liste, activer, créer, modifier)
+    │   │   ├── regle_screen.dart        ← éditeur d'une règle : Qui / Quand / Alors
+    │   │   ├── appel_entrant_screen.dart ← écran plein d'appel entrant (+ messages rapides)
+    │   │   ├── parametres_screen.dart   ← ouvert par ⚙ : Ne pas déranger, renvoi, Mode démo, compte
+    │   │   ├── messages_screen.dart, contacts_screen.dart, contact_detail_screen.dart,
+    │   │   ├── agenda_screen.dart, clavier_screen.dart
     │   │   └── sip_test_screen.dart     ← ancien écran de test, plus dans la navigation
-    │   └── widgets/                 ← composants (barre latérale, en-tête, couche d'appels…)
-    ├── test/moteur_regles_test.dart ← tests unitaires du moteur
+    │   └── widgets/
+    │       ├── carte_statut.dart        ← « Si un inconnu appelle maintenant » (demande au moteur)
+    │       ├── reglages_rapides.dart    ← Ne pas déranger / Renvoi au collègue en un geste
+    │       ├── ligne_journal.dart       ← une ligne du journal (qui, issue, heure, règle)
+    │       ├── en_tete_page.dart        ← en-tête, ⚙, pastilles, listes vides, dialogue SIP
+    │       └── barre_laterale.dart, couche_appels.dart, fiche_contact.dart, formats.dart
+    ├── test/
+    │   ├── moteur_regles_test.dart  ← tests unitaires du moteur
+    │   └── accueil_test.dart        ← l'interface à 360 et 1280 px (statut, onglets, appel entrant)
     └── serveur_asterisk/
         ├── Makefile, Dockerfile
         └── configuration/           ← monté sur /etc/asterisk dans le conteneur
@@ -557,6 +581,10 @@ test('nuit → messagerie à 23h', () {
   expect(d.action.type, TypeAction.messagerie);
 });
 ```
+
+`test/accueil_test.dart` affiche l'appli à 360×800 et 1280×800 sans serveur
+(`Services.initialiserPourTests()`) : carte de statut, 5 onglets, éditeur de règle et écran d'appel
+entrant, sans aucun débordement.
 
 **Convention `skip`** : un test écrit avant son implémentation porte `skip: 'nomDeLaFonction'` ;
 une fois la fonction faite, on enlève le `skip`. Restent en `skip` :
