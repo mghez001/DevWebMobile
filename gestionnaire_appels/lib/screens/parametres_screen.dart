@@ -5,9 +5,10 @@ import '../services/services.dart';
 import '../theme.dart';
 import '../widgets/en_tete_page.dart';
 import '../widgets/formats.dart';
-import 'regle_screen.dart';
+import '../widgets/reglages_rapides.dart';
 
-/// Paramètres : Ne pas déranger, compte SIP… (d'autres réglages viendront).
+/// Paramètres : Ne pas déranger, renvoi, mode démo, compte SIP.
+/// (Ouverts depuis l'engrenage de l'en-tête ; les règles ont leur onglet.)
 class ParametresScreen extends StatelessWidget {
   const ParametresScreen({super.key});
 
@@ -19,6 +20,7 @@ class ParametresScreen extends StatelessWidget {
         const EnTetePage(
           titre: 'Paramètres',
           sousTitre: 'Réglages du gestionnaire d’appels',
+          afficherParametres: false,
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -34,12 +36,14 @@ class ParametresScreen extends StatelessWidget {
                         Services.nePasDerangerActif(snapshot.data ?? const []);
                     return SwitchListTile(
                       value: actif,
-                      onChanged: Services.definirNePasDeranger,
+                      onChanged: (v) => basculerNePasDeranger(context, v),
                       secondary: Icon(
                         actif
                             ? Icons.do_not_disturb_on_rounded
                             : Icons.do_not_disturb_off_rounded,
-                        color: actif ? Couleurs.signal : Couleurs.texteDoux,
+                        color: actif
+                            ? couleurDe(TypeAction.messagerie)
+                            : Couleurs.texteDoux,
                       ),
                       title: const Text('Ne pas déranger'),
                       subtitle: const Text(
@@ -57,10 +61,12 @@ class ParametresScreen extends StatelessWidget {
                         Services.renvoiCollegueActif(snapshot.data ?? const []);
                     return SwitchListTile(
                       value: actif,
-                      onChanged: Services.definirRenvoiCollegue,
+                      onChanged: (v) => basculerRenvoiCollegue(context, v),
                       secondary: Icon(
-                        Icons.phone_forwarded_rounded,
-                        color: actif ? Couleurs.signal : Couleurs.texteDoux,
+                        iconeDe(TypeAction.rediriger),
+                        color: actif
+                            ? couleurDe(TypeAction.rediriger)
+                            : Couleurs.texteDoux,
                       ),
                       title: const Text('Renvoyer vers un collègue'),
                       subtitle: const Text(
@@ -71,10 +77,7 @@ class ParametresScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              const TitreSection('Règles'),
-              const _ListeRegles(),
-              const SizedBox(height: 24),
-              const TitreSection('Mode démo'),
+              const TitreSection('Démo'),
               const _ModeDemo(),
               const SizedBox(height: 24),
               const TitreSection('Compte'),
@@ -104,73 +107,15 @@ class ParametresScreen extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
-                  'D’autres réglages arriveront ici : horaires, calendrier…',
-                  style: TextStyle(color: Couleurs.texteDoux, fontSize: 13),
+                  'Les règles (horaires, rendez-vous…) sont dans l’onglet '
+                  'Règles.',
+                  style: TextStyle(color: Couleurs.texteDoux, fontSize: 15),
                 ),
               ),
             ],
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Liste des règles de l'utilisateur, dans l'ordre où le moteur les teste.
-/// Interrupteur = activer / couper ; clic = modifier ; bouton = créer.
-class _ListeRegles extends StatelessWidget {
-  const _ListeRegles();
-
-  @override
-  Widget build(BuildContext context) {
-    return Carte(
-      child: StreamBuilder<List<Regle>>(
-        stream: Services.regles.surveiller(),
-        builder: (context, snapshot) {
-          final regles = [...?snapshot.data]
-            ..sort((a, b) => a.priorite.compareTo(b.priorite));
-          return Column(
-            children: [
-              for (final regle in regles) ...[
-                ListTile(
-                  onTap: () => ouvrirRegle(context, regle: regle),
-                  leading: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: Couleurs.fond,
-                    child: Text(
-                      '${regle.priorite}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Couleurs.texteDoux,
-                      ),
-                    ),
-                  ),
-                  title: Text(regle.nom),
-                  subtitle: Text(resumeRegle(regle)),
-                  trailing: Switch(
-                    value: regle.active,
-                    onChanged: (actif) => Services.regles
-                        .enregistrer(regle.copyWith(active: actif)),
-                  ),
-                ),
-                const Divider(height: 1, color: Couleurs.trait),
-              ],
-              ListTile(
-                onTap: () => ouvrirRegle(context),
-                leading: const Icon(Icons.add_rounded, color: Couleurs.signal),
-                title: const Text(
-                  'Nouvelle règle',
-                  style: TextStyle(
-                    color: Couleurs.signal,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
     );
   }
 }
@@ -210,95 +155,107 @@ class _ModeDemo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Section repliable « Mode démo » (discrète pendant la présentation),
+    // ouverte d'office quand l'heure est simulée.
     return Carte(
-      child: ValueListenableBuilder<Duration?>(
-        valueListenable: Services.decalageHeure,
-        builder: (context, decalage, _) {
-          final actif = decalage != null;
-          final m = Services.maintenant();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SwitchListTile(
-                value: actif,
-                onChanged: (oui) => oui
-                    ? Services.simulerHeure(const Heure(19, 0))
-                    : Services.heureReelle(),
-                secondary: Icon(
-                  Icons.schedule_rounded,
-                  color: actif ? Couleurs.signal : Couleurs.texteDoux,
-                ),
-                title: const Text('Simuler l’heure'),
-                subtitle: const Text(
-                    'Les règles se comportent comme s’il était l’heure choisie '
-                    '(le journal garde l’heure réelle)'),
-              ),
-              if (actif)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      for (var j = 1; j <= 7; j++)
-                        PuceFiltre(
-                          libelle: _jours[j - 1],
-                          actif: m.weekday == j,
-                          onTap: () => Services.simulerHeure(
-                              Heure(m.hour, m.minute),
-                              jour: j),
-                        ),
-                      OutlinedButton.icon(
-                        onPressed: () => _choisirHeure(context),
-                        icon: const Icon(Icons.edit_rounded, size: 16),
-                        label: Text('${Heure(m.hour, m.minute)}'),
-                      ),
-                    ],
+      child: ExpansionTile(
+        initiallyExpanded: Services.decalageHeure.value != null,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        leading: const Icon(Icons.science_outlined, color: Couleurs.signal),
+        title: const Text('Mode démo'),
+        subtitle: const Text('Heure simulée, rendez-vous et vacances de démo'),
+        children: [
+          ValueListenableBuilder<Duration?>(
+            valueListenable: Services.decalageHeure,
+            builder: (context, decalage, _) {
+              final actif = decalage != null;
+              final m = Services.maintenant();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SwitchListTile(
+                    value: actif,
+                    onChanged: (oui) => oui
+                        ? Services.simulerHeure(const Heure(19, 0))
+                        : Services.heureReelle(),
+                    secondary: Icon(
+                      Icons.schedule_rounded,
+                      color: actif ? Couleurs.signal : Couleurs.texteDoux,
+                    ),
+                    title: const Text('Simuler l’heure'),
+                    subtitle: const Text(
+                        'Les règles se comportent comme s’il était l’heure choisie '
+                        '(le journal garde l’heure réelle)'),
                   ),
-                ),
-              const Divider(height: 1, color: Couleurs.trait),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => _demo(context, () async {
-                        final e = await Services.creerRendezVousDemo();
-                        return 'Rendez-vous en cours jusqu’à '
-                            '${heureMinute(e.fin)} (onglet Agenda)';
-                      }),
-                      icon: const Icon(Icons.event_busy_rounded, size: 16),
-                      label: const Text('Rendez-vous en cours'),
+                  if (actif)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          for (var j = 1; j <= 7; j++)
+                            PuceFiltre(
+                              libelle: _jours[j - 1],
+                              actif: m.weekday == j,
+                              onTap: () => Services.simulerHeure(
+                                  Heure(m.hour, m.minute),
+                                  jour: j),
+                            ),
+                          OutlinedButton.icon(
+                            onPressed: () => _choisirHeure(context),
+                            icon: const Icon(Icons.edit_rounded, size: 16),
+                            label: Text('${Heure(m.hour, m.minute)}'),
+                          ),
+                        ],
+                      ),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: () => _demo(context, () async {
-                        final e = await Services.creerVacancesDemo();
-                        return 'Vacances en cours, retour le '
-                            '${deuxChiffres(e.fin.day)}/'
-                            '${deuxChiffres(e.fin.month)} (onglet Agenda)';
-                      }),
-                      icon: const Icon(Icons.beach_access_rounded, size: 16),
-                      label: const Text('Vacances en cours'),
+                  const Divider(height: 1, color: Couleurs.trait),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => _demo(context, () async {
+                            final e = await Services.creerRendezVousDemo();
+                            return 'Rendez-vous en cours jusqu’à '
+                                '${heureMinute(e.fin)} (onglet Agenda)';
+                          }),
+                          icon: const Icon(Icons.event_busy_rounded, size: 16),
+                          label: const Text('Rendez-vous en cours'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => _demo(context, () async {
+                            final e = await Services.creerVacancesDemo();
+                            return 'Vacances en cours, retour le '
+                                '${deuxChiffres(e.fin.day)}/'
+                                '${deuxChiffres(e.fin.month)} (onglet Agenda)';
+                          }),
+                          icon: const Icon(Icons.beach_access_rounded, size: 16),
+                          label: const Text('Vacances en cours'),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _demo(context, () async {
+                            final n = await Services.effacerDemo();
+                            return n == 0
+                                ? 'Aucune donnée de démo à effacer'
+                                : 'Données de démo effacées ($n)';
+                          }),
+                          icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                          label: const Text('Effacer les données de démo'),
+                        ),
+                      ],
                     ),
-                    TextButton.icon(
-                      onPressed: () => _demo(context, () async {
-                        final n = await Services.effacerDemo();
-                        return n == 0
-                            ? 'Aucune donnée de démo à effacer'
-                            : 'Données de démo effacées ($n)';
-                      }),
-                      icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                      label: const Text('Effacer les données de démo'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }

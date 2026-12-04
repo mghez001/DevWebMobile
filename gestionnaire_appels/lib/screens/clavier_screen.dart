@@ -1,6 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import '../widgets/ligne_journal.dart' show appelerDepuis;
+
+/// Ouvre le clavier en panneau (bouton rond de l'accueil), puis appelle.
+Future<void> ouvrirClavier(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: Couleurs.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (panneau) => ClavierScreen(
+      onAppeler: (numero) {
+        Navigator.pop(panneau);
+        appelerDepuis(context, numero);
+      },
+    ),
+  );
+}
 
 /// Clavier numérique, ouvert en panneau depuis le bouton rond de l'accueil.
 class ClavierScreen extends StatefulWidget {
@@ -35,20 +55,10 @@ class _ClavierScreenState extends State<ClavierScreen> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Poignée
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Couleurs.trait,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 20),
             SizedBox(
               height: 52,
               child: Row(
@@ -61,7 +71,7 @@ class _ClavierScreenState extends State<ClavierScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: _numero.isEmpty
                           ? const TextStyle(
-                              fontSize: 18, color: Couleurs.texteDoux)
+                              fontSize: 20, color: Couleurs.texteDoux)
                           : const TextStyle(
                               fontSize: 32,
                               fontWeight: FontWeight.w700,
@@ -106,17 +116,25 @@ class _ClavierScreenState extends State<ClavierScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Material(
-              color: Couleurs.vert,
-              shape: const CircleBorder(),
-              elevation: 3,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: _numero.isEmpty ? null : () => widget.onAppeler(_numero),
-                child: const SizedBox(
-                  width: 68,
-                  height: 68,
-                  child: Icon(Icons.call_rounded, color: Colors.white, size: 30),
+            Semantics(
+              button: true,
+              label: 'Appeler',
+              child: Material(
+                color: _numero.isEmpty
+                    ? Couleurs.vert.withValues(alpha: 0.4)
+                    : Couleurs.vert,
+                shape: const CircleBorder(),
+                elevation: 3,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap:
+                      _numero.isEmpty ? null : () => widget.onAppeler(_numero),
+                  child: const SizedBox(
+                    width: 72,
+                    height: 72,
+                    child:
+                        Icon(Icons.call_rounded, color: Colors.white, size: 32),
+                  ),
                 ),
               ),
             ),
@@ -152,7 +170,7 @@ class _Touche extends StatelessWidget {
             Text(
               chiffre,
               style: const TextStyle(
-                fontSize: 24,
+                fontSize: 26,
                 fontWeight: FontWeight.w600,
                 color: Couleurs.texte,
               ),
@@ -161,8 +179,8 @@ class _Touche extends StatelessWidget {
               Text(
                 lettres,
                 style: const TextStyle(
-                  fontSize: 9,
-                  letterSpacing: 1.5,
+                  fontSize: 11,
+                  letterSpacing: 1.2,
                   color: Couleurs.texteDoux,
                 ),
               ),

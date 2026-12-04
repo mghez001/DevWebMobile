@@ -2,8 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// Barre latérale sombre à gauche : logo + onglets APPELS / MESSAGES /
-/// CONTACTS / PARAMÈTRES.
+/// Les 5 onglets de l'accueil (icône, icône choisie, libellé), communs à
+/// la barre latérale (écran large) et à la NavigationBar (téléphone).
+/// Les Paramètres s'ouvrent depuis l'en-tête de chaque page.
+const ongletsAccueil = [
+  (Icons.call_outlined, Icons.call_rounded, 'Journal'),
+  (Icons.sms_outlined, Icons.sms_rounded, 'Messages'),
+  (Icons.people_outline_rounded, Icons.people_rounded, 'Contacts'),
+  (Icons.event_outlined, Icons.event_rounded, 'Agenda'),
+  (Icons.rule_rounded, Icons.rule_rounded, 'Règles'),
+];
+
+/// Barre latérale sombre à gauche (écran large) : logo + les 5 onglets.
 class BarreLaterale extends StatelessWidget {
   const BarreLaterale({
     super.key,
@@ -18,14 +28,6 @@ class BarreLaterale extends StatelessWidget {
   /// Nombre affiché en pastille sur un onglet (index → nombre),
   /// ex. {1: 2} = 2 messages non lus.
   final Map<int, int> pastilles;
-
-  static const _onglets = [
-    (Icons.call_outlined, Icons.call_rounded, 'APPELS'),
-    (Icons.sms_outlined, Icons.sms_rounded, 'MESSAGES'),
-    (Icons.people_outline_rounded, Icons.people_rounded, 'CONTACTS'),
-    (Icons.event_outlined, Icons.event_rounded, 'AGENDA'),
-    (Icons.tune_outlined, Icons.tune_rounded, 'PARAMÈTRES'),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -52,10 +54,10 @@ class BarreLaterale extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 36),
-            for (var i = 0; i < _onglets.length; i++)
+            for (var i = 0; i < ongletsAccueil.length; i++)
               _Onglet(
-                icone: onglet == i ? _onglets[i].$2 : _onglets[i].$1,
-                libelle: _onglets[i].$3,
+                icone: onglet == i ? ongletsAccueil[i].$2 : ongletsAccueil[i].$1,
+                libelle: ongletsAccueil[i].$3,
                 actif: onglet == i,
                 pastille: pastilles[i] ?? 0,
                 onTap: () => onChanger(i),
@@ -84,7 +86,8 @@ class _Onglet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final couleur = actif ? Colors.white : Colors.white54;
+    // white70 sur l’encre : contraste AA largement atteint.
+    final couleur = actif ? Colors.white : Colors.white70;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: Material(
@@ -104,7 +107,7 @@ class _Onglet extends StatelessWidget {
                   child: Container(
                     width: 3,
                     decoration: BoxDecoration(
-                      color: Couleurs.signal,
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -117,11 +120,11 @@ class _Onglet extends StatelessWidget {
                       Badge(
                         isLabelVisible: pastille > 0,
                         label: Text('$pastille'),
-                        backgroundColor: Couleurs.signal,
+                        backgroundColor: Couleurs.rouge,
                         child: Icon(
                           icone,
-                          color: actif ? Couleurs.signal : couleur,
-                          size: 24,
+                          color: couleur,
+                          size: 26,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -131,9 +134,8 @@ class _Onglet extends StatelessWidget {
                           libelle,
                           style: TextStyle(
                             color: couleur,
-                            fontSize: 9.5,
+                            fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
                           ),
                         ),
                       ),
