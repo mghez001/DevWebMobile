@@ -4,6 +4,7 @@ import '../models/modeles.dart';
 import '../services/services.dart';
 import '../theme.dart';
 import '../widgets/en_tete_page.dart';
+import '../widgets/formats.dart';
 import 'regle_screen.dart';
 
 /// Paramètres : Ne pas déranger, compte SIP… (d'autres réglages viendront).
@@ -176,10 +177,22 @@ class _ListeRegles extends StatelessWidget {
 
 /// Simuler l'heure : montrer « hors horaires » ou « le week-end » en pleine
 /// journée. Seul le moteur de règles voit l'heure simulée.
+/// Données de démo : un rendez-vous ou des vacances en cours (onglet Agenda).
 class _ModeDemo extends StatelessWidget {
   const _ModeDemo();
 
   static const _jours = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+  static Future<void> _demo(
+    BuildContext context,
+    Future<String> Function() action,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final texte = await action();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texte)));
+  }
 
   Future<void> _choisirHeure(BuildContext context) async {
     final m = Services.maintenant();
@@ -244,6 +257,45 @@ class _ModeDemo extends StatelessWidget {
                     ],
                   ),
                 ),
+              const Divider(height: 1, color: Couleurs.trait),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _demo(context, () async {
+                        final e = await Services.creerRendezVousDemo();
+                        return 'Rendez-vous en cours jusqu’à '
+                            '${heureMinute(e.fin)} (onglet Agenda)';
+                      }),
+                      icon: const Icon(Icons.event_busy_rounded, size: 16),
+                      label: const Text('Rendez-vous en cours'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _demo(context, () async {
+                        final e = await Services.creerVacancesDemo();
+                        return 'Vacances en cours, retour le '
+                            '${deuxChiffres(e.fin.day)}/'
+                            '${deuxChiffres(e.fin.month)} (onglet Agenda)';
+                      }),
+                      icon: const Icon(Icons.beach_access_rounded, size: 16),
+                      label: const Text('Vacances en cours'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _demo(context, () async {
+                        final n = await Services.effacerDemo();
+                        return n == 0
+                            ? 'Aucune donnée de démo à effacer'
+                            : 'Données de démo effacées ($n)';
+                      }),
+                      icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                      label: const Text('Effacer les données de démo'),
+                    ),
+                  ],
+                ),
+              ),
             ],
           );
         },
