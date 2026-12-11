@@ -236,26 +236,29 @@ case TypeAction.rediriger:
 
 ---
 
-# <span class="bug">✘ Le SMS envoyé avant le rejet</span>
+# <span class="bug">✘ Le SMS envoyé avant l'action</span>
 
 ```dart
 await sip.envoyerMessage(appel.numero, texte);   // ① peut lever une exception
 ...
-await sip.rejeter(appel.idAppel);                // ② jamais exécuté si ① plante
+await sip.rediriger(appel.idAppel, 'vm400');     // ② jamais exécuté si ① plante
 ```
 
-Correctif : `finally` = « à faire quoi qu'il arrive »
+→ l'appelant entend sonner **60 s** (le filet d'Asterisk), rien dans le journal
+
+Correctif : le SMS est un bonus, l'appel passe avant
 ```dart
 try {
   await sip.envoyerMessage(appel.numero, texte);
-} finally {
-  await sip.rejeter(appel.idAppel);
+} catch (e) {
+  print('SMS non envoyé : $e');
 }
 ```
 
-Déjà fait correctement dans `rejeterAvecMessage()` → **une incohérence**.
-
-<!-- Comme en C : un return -1 avant le free(). Vraie correction : une seule fonction réutilisée. -->
+<!-- DÉMO (1 min 30) : flutter test test/gestionnaire_appels_test.dart → ROUGE (attendu [vm400], obtenu []).
+On ajoute le try/catch dans _executer (gestionnaire_appels.dart) → on relance → VERT.
+Phrase : « On remplace le vrai SipService par un faux dont l'envoi de SMS échoue toujours. Le test vérifie qu'on renvoie quand même l'appel en messagerie. »
+Note : rejeterAvecMessage() protège déjà le rejet avec un finally → une incohérence dans notre propre code. -->
 
 ---
 
