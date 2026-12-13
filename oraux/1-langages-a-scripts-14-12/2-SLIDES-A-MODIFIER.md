@@ -389,69 +389,87 @@ reglages.webSocketSettings.allowBadCertificate = true;
 
 # F4 · La configuration
 
-Le « fragment » n'est pas une fonction, mais ce qui **assemble** et **déploie** l'appli :
+Les fichiers qui **assemblent** et **font tourner** le projet.
 
-- `services.dart` : l'assemblage
-- `pubspec.yaml` : les dépendances
-- `pjsip.conf`, `extensions.conf`, les clés TLS : le serveur
+| Côté application (Dart) | Côté serveur (Asterisk) |
+|---|---|
+| `services.dart` : branche les services entre eux | `pjsip.conf` : les comptes SIP et leurs mots de passe |
+| `pubspec.yaml` : les dépendances | `extensions.conf` : les règles d'appel du serveur (plan de numérotation) |
+| | `keys/` : les clés du chiffrement TLS |
+
+<!-- « Je vais parler de la configuration : pas une fonction cette fois, mais les fichiers qui assemblent l'appli et le serveur. Côté appli, services.dart crée un seul exemplaire de chaque service et les branche au gestionnaire d'appels (injection de dépendances à la main) ; pubspec.yaml liste les dépendances. Côté serveur, pjsip.conf déclare les comptes, extensions.conf dit quoi faire selon le numéro appelé, et les clés servent au chiffrement. C'est dans cette configuration qu'on trouve nos failles les plus graves. » -->
 
 ---
 
 # <span class="bien">✔ Un environnement reproductible</span>
 
 ```yaml
-sip_ua:
+sip_ua:                    # pubspec.yaml
   git:
     url: https://github.com/flutter-webrtc/dart-sip-ua.git
-    ref: <commit précis>
+    ref: 7128d9020f475cd0224315a6c9d21ee8d12c8e77
 ```
 
-- `sip_ua` épinglé sur un commit, Asterisk dans Docker
-- Toute l'équipe a les mêmes versions
+- `sip_ua`, la bibliothèque SIP, est fixée sur un **commit précis**
+- Asterisk tourne dans un **conteneur Docker**
+- → toute l'équipe a **exactement les mêmes versions**
 
-<p class="petit">Petit défaut : deux paquets déclarés mais inutilisés (flutter_contacts, device_calendar).</p>
+<p class="petit">Petit défaut : le paquet flutter_contacts est déclaré, mais utilisé nulle part.</p>
+
+<!-- « Plus de "ça marche chez moi mais pas chez toi". » -->
 
 ---
 
-# <span class="vuln">Faille · Les mots de passe</span>
+# <span class="vuln">Faille 1 · Les mots de passe</span>
 
 ```dart
-utilisateur: '400',
-motDePasse: '400',        // services.dart, écrit en dur
+static const compteParDefaut = CompteSip(   // services.dart
+  serveur: '127.0.0.1',
+  utilisateur: '400',
+  motDePasse: '400',                         // écrit en dur
+);
 ```
 ```
-[400]
-password=400              ; pjsip.conf : idem pour 300, 500, 600
+[400]                 ; pjsip.conf
+type=auth
+username=400
+password=400          ; idem pour 300, 500, 600
 ```
 
-Serveur à l'écoute sur toutes les interfaces → n'importe qui sur le réseau s'enregistre comme 400.
+`bind=0.0.0.0` (pjsip.conf) : le serveur accepte tout le réseau → sur le même Wi-Fi, n'importe qui s'enregistre comme **400**.
 
-**Parade** : mot de passe saisi et stocké de façon sûre, mots de passe forts, aucun secret dans le code.
+**Parade** : aucun mot de passe dans le code, l'utilisateur le saisit à la connexion ; côté serveur, un mot de passe long et différent par compte.
 
 ---
 
-# <span class="vuln">Faille · La clé privée dans Git</span>
+# <span class="vuln">Faille 2 · La clé privée dans Git</span>
 
 ```
 $ git ls-files | grep key
 gestionnaire_appels/serveur_asterisk/configuration/keys/asterisk.key
 ```
 
-- Quiconque clone le dépôt peut se faire passer pour notre serveur
-- La supprimer ne suffit pas : elle reste dans l'**historique**
+- La clé privée **prouve l'identité** de notre serveur (TLS)
+- Qui clone le dépôt peut **se faire passer pour notre serveur**
+- La retirer dans un nouveau commit ne suffit pas : elle reste dans l'**historique**
 
-**Parade** : régénérer la clé, nettoyer l'historique, `.gitignore`, scan de secrets avant chaque push.
+**Parade** : nouvelle clé gardée hors de Git (`.gitignore`), historique nettoyé, scan des secrets avant chaque push.
 
 ---
 
-# <span class="vuln">Faille · L'usurpation, en direct</span>
+# <span class="vuln">Faille 3 · L'usurpation, en direct</span>
 
-**Démo** : un appel « de Maman » à 23h… qui n'est pas Maman.
+```
+exten => 9401,1,Set(CALLERID(num)=0612345678)  ; extensions.conf
+ same => n,Dial(PJSIP/400)
+```
 
-- Le moteur fait confiance au **numéro annoncé**
-- Or ce numéro est écrit par l'appelant
+**Démo** : 23h, règle « Hors horaires »… et pourtant « Maman » sonne.
 
-**Parade** : n'accepter qu'une identité garantie par le serveur (Asterisk impose le numéro de chaque compte authentifié).
+- Le numéro de l'appelant n'est qu'un **texte** dans l'en-tête `From`
+- Le moteur le croit : favori → **sonne toujours**
+
+**Parade** : ne croire qu'une identité **garantie** (par Asterisk pour nos comptes, par l'opérateur pour l'extérieur).
 
 <!-- Vidéo de secours prête. Transition : « Et dans le vrai réseau téléphonique ? » -->
 
@@ -482,11 +500,10 @@ gestionnaire_appels/serveur_asterisk/configuration/keys/asterisk.key
 
 <!-- footer: Conclusion · Noussayba -->
 
-# Retour à 23h
+# Conclusion : retour à 23h
 
-Avec une identité garantie par le serveur, l'appel usurpé n'est plus « Maman » → messagerie.
-
-Avec les correctifs de F2 et F3, aucun appel ne reste sans issue.
+- Identité garantie par le serveur → le faux « Maman » n'est plus reconnu → **messagerie**
+- Correctifs de F2 et F3 → **aucun appel ne reste sans issue**
 
 **Une appli qui décide à votre place doit être plus exigeante que vous.**
 
