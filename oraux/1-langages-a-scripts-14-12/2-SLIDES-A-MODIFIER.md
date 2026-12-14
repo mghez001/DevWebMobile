@@ -348,11 +348,16 @@ Deux appels presque simultanés → les deux voient `_micro == null` → deux ou
 
 **Race condition**, même avec un seul thread : chaque `await` rend la main.
 
+**Correctif** : garder le `Future`, pas son résultat.
 ```dart
 Future<MediaStream>? _microEnCours;
 Future<MediaStream> _ouvrirMicro() =>
     _microEnCours ??= navigator.mediaDevices.getUserMedia({'audio': true});
 ```
+
+<!-- DÉMO (1 min) : flutter test test/demo_f3_micro_test.dart → ROUGE (« le micro a été ouvert 2 fois »).
+Dans le test, on commente la version actuelle et on décommente le correctif (Ctrl+/) → on relance → VERT.
+Phrase : « On ne peut pas ouvrir un vrai micro dans un test : on reproduit les mêmes lignes avec un faux micro qui met 100 ms à s'ouvrir, et on lance deux appels en même temps. » -->
 
 ---
 
@@ -366,6 +371,7 @@ final entrant = call.direction.toString().toLowerCase().contains('incoming');
 
 Un échec qui se fait passer pour un succès :
 `_terminer()` attrape tout et fait un `debugPrint` → le journal écrit « redirigé » même si la redirection a échoué.
+→ laisser l'erreur remonter jusqu'au Gestionnaire (F2).
 
 ---
 
@@ -373,7 +379,7 @@ Un échec qui se fait passer pour un succès :
 
 ```dart
 String get urlWebSocket => 'ws://$serveur:$portWebSocket/ws';   // modeles.dart
-reglages.webSocketSettings.allowBadCertificate = true;
+reglages.webSocketSettings.allowBadCertificate = true;       // sip_service_ua.dart
 ```
 
 - `ws://` : identifiant, mot de passe SIP et messages lisibles sur le Wi-Fi
