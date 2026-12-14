@@ -51,6 +51,7 @@ Le code de l'appli était juste. La cause était dans le serveur :
 ```
 ; extensions.conf (avant)
 exten => _[45]XX,1,Dial(PJSIP/${EXTEN},10)
+ same => n,VoiceMail(${EXTEN}@default,u)
 ```
 
 ---
