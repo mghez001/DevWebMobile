@@ -464,7 +464,7 @@ gestionnaire_appels/serveur_asterisk/configuration/keys/asterisk.key
 | | Bonne pratique | Erreur | Vulnérabilité |
 |---|---|---|---|
 | **F1** moteur | fonction pure, 19 tests | TODO silencieux, `!` | fuite d'info |
-| **F2** `_executer` | `switch` exhaustif, repli | SMS avant rejet, `Future` perdu, `catch` muet | SMS amplificateur |
+| **F2** `_executer` | `switch` exhaustif, repli | SMS avant l'action, `Future` perdu, `catch` muet | SMS amplificateur |
 | **F3** `SipServiceUa` | adaptateur, `Completer` | race sur le micro, enum en texte | `ws://` en clair |
 | **F4** config | versions épinglées | paquets inutilisés | mots de passe, clé, usurpation |
 
