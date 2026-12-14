@@ -67,6 +67,8 @@ Changer 10 en 30 aurait seulement **déplacé** le bug.
 
 <span class="cle">La vraie question : qui décide ?</span>
 
+En entreprise : une **source unique de vérité** (*single source of truth*) par décision.
+
 ---
 
 # La question de cet oral
@@ -105,6 +107,78 @@ Analogie : un thermostat. Le capteur mesure, on calcule « trop froid », le the
 | **Actions** | 302 vers la messagerie, rejet 486/603, sonnerie, SMS SIP |
 
 Chaque brique a **un seul rôle** : le moteur calcule sans rien toucher, le Gestionnaire agit sans rien calculer.
+
+---
+
+# Notre appli en DiaSpec
+
+Le langage de conception du cours, appliqué au Call Manager :
+
+```
+context Decision as Decision {
+  when provided invite from ServeurSip;
+  get evenements from Agenda;
+  get contacts from Carnet;
+  always publish;
+}
+controller Gestionnaire {
+  when provided Decision;
+  do Rediriger, Rejeter on ServeurSip;
+  do Sonner on Ecran;
+}
+```
+
+<!-- Idée : même grammaire que l'exemple Cooker Alert du cours. Le contexte = le moteur, le contrôleur = le Gestionnaire. -->
+
+---
+
+# À l'intérieur aussi, un seul décideur
+
+![bg right:48% contain](schema-archi.png)
+
+- **① ②** l'appel arrive : *sources*
+- **③ ④** le Gestionnaire rassemble les données
+- **⑤** le **moteur** décide : *contexte*
+- **⑥** le **Gestionnaire** applique : *contrôleur*
+
+<span class="cle">Le moteur décide sans rien toucher, le Gestionnaire agit sans rien décider.</span>
+
+<!-- Idée : c'est le même principe que pour tout l'oral (une décision, un seul décideur), mais au niveau des briques de l'appli. Vert = avant la décision, orange = après. -->
+
+---
+
+# Un appel, pas à pas
+
+![h:500](schema-timeline.png)
+
+<!-- Idée : l'ordre des dépendances. Le Gestionnaire est le seul qui parle à tout le monde ; le moteur ne connaît ni SIP ni les repositories, il reçoit tout dans le ContexteDecision. -->
+
+---
+
+# Pourquoi ce découpage
+
+| Décision | Dans le code | Ce que ça apporte |
+|---|---|---|
+| Moteur **pur** | `decider(appel, contexte)` → `Decision`, l'heure est passée en paramètre | **19 tests** sans serveur ni écran |
+| Dépendances par **interfaces** | le Gestionnaire ne connaît que `SipService` | un faux SIP pour tester, le vrai en prod |
+| Un **contrat commun** | `modeles.dart` : les objets échangés | 4 personnes en parallèle |
+| Un seul point d'**assemblage** | `services.dart` crée et relie les briques | remplacer une brique = une ligne |
+
+---
+
+# Remplacer une brique : une ligne
+
+```dart
+// services.dart (simplifié) : injection de dépendances « à la main »
+static final SipService sip = SipServiceUa();   // en test : un faux
+static final CalendrierRepository calendrier = kIsWeb
+    ? CalendrierRepositoryMemoire()     // Chrome : agenda en mémoire
+    : CalendrierRepositoryTelephone();  // Android : vrai agenda
+```
+
+C'est ce qui permettra en partie 4 de **déplacer** la décision sans tout réécrire.
+
+<!-- Idée : le Gestionnaire ne sait pas s'il parle au vrai agenda ou à une liste en mémoire. Lien avec le cours : composants à interface explicite et dépendances explicites. -->
 
 ---
 
