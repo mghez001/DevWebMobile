@@ -294,7 +294,7 @@ void main() {
       ),
     );
     expect(d.regle?.nom, 'Appel répété');
-  }, skip: 'appelRepeteCorrespond');
+  });
 
   group('appelantCorrespond', () {
     final ctx = ContexteDecision(

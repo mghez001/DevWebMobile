@@ -30,13 +30,11 @@ class Micro {
 
   // ---- Version Fausse ----
   String? _micro;
-  Future<String> ouvrir() async {
-    return _micro ??= await navigateur.getUserMedia();
-  }
+
 
   // ---- Correctif : on garde le Future, pas son résultat ----
-  // Future<String>? _microEnCours;
-  // Future<String> ouvrir() => _microEnCours ??= navigateur.getUserMedia();
+  Future<String>? _microEnCours;
+  Future<String> ouvrir() => _microEnCours ??= navigateur.getUserMedia();
 }
 
 void main() {

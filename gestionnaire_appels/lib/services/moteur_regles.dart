@@ -32,7 +32,7 @@ class MoteurDeRegles {
   /// pendant [dureeBlocageHarcelement].
   final int seuilHarcelement;
   final Duration fenetreHarcelement;
-  final Duration dureeBlocageHarcelement;
+  final Duration dureeBlocageHarcelement; 
 
   /// Point d'entrée unique.
   Decision decider(AppelEntrant appel, ContexteDecision ctx) {
@@ -429,7 +429,7 @@ class MoteurDeRegles {
     ContexteDecision ctx,
   ) {
     if (c.appelRepeteDans == null) return true;
-    return false; // TODO
+    return appelsDe(appel.numero, ctx.maintenant.subtract(c.appelRepeteDans!), ctx) .isNotEmpty;// TODO
   }
 
   /// « Anti-harcèlement » configurable dans une règle (responsable : Mattis).
