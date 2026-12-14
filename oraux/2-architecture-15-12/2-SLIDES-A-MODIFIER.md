@@ -376,12 +376,67 @@ Une **source de plus**, rien d'autre ne change : le découpage tient.
 
 <!-- footer: 5 · Limites · Noussayba -->
 
-# Les limites de notre choix
+<style scoped>
+ol { list-style: none; padding: 0; margin-top: 30px; }
+ol li { background: #eef3f9; border-left: 10px solid #1e3a5f; border-radius: 10px;
+        padding: 22px 30px; margin: 22px 0; font-size: 1.25em; color: #1e3a5f; }
+</style>
 
-- **Appli fermée = plus de décision** → filet d'Asterisk à 60 s. Parade : notification push pour réveiller l'appli
-- **Données en mémoire** → perdues au redémarrage, mais derrière une interface, prêtes pour une base
-- **Un seul appareil** → règles non synchronisées (autre usage de Firestore)
-- **Un monolithe** → ce que le cours recommande pour démarrer : un **monolithe modulaire**, d'où l'on extrait des services ensuite
+# Notre choix a un prix
+
+Notre choix hybride a **trois limites** :
+
+1. **1 ·** L'appli fermée
+2. **2 ·** Les données en mémoire, sur un seul appareil
+3. **3 ·** Un monolithe
+
+---
+
+# Limite 1 · Quand l'appli est fermée
+
+```
+Aujourd'hui
+appel → Asterisk → l'appli ne répond pas → Asterisk applique sa règle unique :
+                                            sonner 60 s max, puis messagerie
+
+Avec la solution
+appel → Asterisk → notification push → l'appli se réveille → elle décide
+```
+
+- Le **problème** : c'est l'appli qui connaît nos règles. Fermée, plus personne ne les applique
+- Le filet d'Asterisk évite le pire : **aucun appel n'est perdu**, mais il traite **tout le monde pareil** (Maman aussi)
+- La **solution** : une **notification push** (Firebase Cloud Messaging), comme WhatsApp quand l'appli est fermée
+
+---
+
+# Limite 2 · Les données en mémoire, sur un seul appareil
+
+```dart
+// aujourd'hui : les contacts sont perdus au redémarrage
+static final ContactRepository contacts = ContactRepositoryMemoire();
+
+// prévu : une nouvelle version du même contrat
+static final ContactRepository contacts = ContactRepositoryFirestore();
+```
+
+- **En mémoire** : au redémarrage, contacts et règles sont **perdus**
+- **Un seul appareil** : un même compte peut être connecté sur **plusieurs appareils**, mais chacun a ses propres données
+- La **solution** : **Firestore**, une base de données **en ligne** de Google, lue par **tous les appareils** du compte
+
+---
+
+# Limite 3 · Monolithe modulaire ou microservices ?
+
+| | **Monolithe modulaire** (nous) | **Microservices** |
+|---|---|---|
+| Une décision d'appel | un appel de fonction, **instantané** | un aller-retour **réseau** |
+| Déploiement | **une** appli | plusieurs services à lancer et surveiller |
+| Si une brique tombe | tout redémarre ensemble | le reste continue |
+| Pour notre projet | **simple** | trop lourd pour démarrer |
+
+Commencer par un **monolithe modulaire**, extraire un service **quand un besoin le justifie**.
+
+**Premier besoin réel** : partager une liste entre **tous les utilisateurs** → la Cloud Function **`signalerNumero`**
 
 ---
 
@@ -400,15 +455,21 @@ Une **source de plus**, rien d'autre ne change : le découpage tient.
 
 <!-- footer: Conclusion · Noussayba -->
 
-# Retour aux deux cerveaux
+<style scoped>
+section { text-align: center; }
+.question { font-size: 1.3em; color: #555; margin-top: 40px; }
+.reponse { display: inline-block; font-size: 2.2em; font-weight: bold; color: #fff;
+           background: #1e3a5f; border-radius: 14px; padding: 18px 50px; margin: 20px 0; }
+.suite { font-size: 1.1em; color: #1e3a5f; }
+</style>
 
-Le bug des 10 s : deux décideurs qui s'ignoraient.
+# Conclusion
 
-La réponse n'a pas été un chiffre, mais un principe :
+<p class="question">Où placer la décision d'un appel ?</p>
 
-<span class="cle">Une décision, un seul décideur.</span>
+<p class="reponse">Une architecture hybride</p>
 
-Le téléphone décide, Asterisk route et rattrape, le cloud partage.
+<p class="suite">La <b>décision</b> sur le téléphone · Asterisk <b>route</b> et <b>rattrape</b> · le cloud <b>partage</b></p>
 
 ---
 
