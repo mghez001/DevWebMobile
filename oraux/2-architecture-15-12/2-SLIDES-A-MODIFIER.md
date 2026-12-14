@@ -25,6 +25,21 @@ Dimitri · Mathieu · Mattis · Noussayba
 
 <!-- footer: 1 · Accroche et problème · Dimitri -->
 
+# Le Call Manager en une minute
+
+L'appli filtre les appels entrants avec des **règles** écrites par l'utilisateur.
+
+| Qui | Quand | → Alors |
+|---|---|---|
+| un inconnu | le week-end | messagerie |
+| un collègue | pendant une réunion | rejet + SMS « je rappelle à 15h » |
+
+Actions : sonner · messagerie · rejeter · rediriger (ou « sonner 20 s, puis… »)
+
+<span class="cle">Le moteur</span> teste les règles par priorité : la première qui correspond gagne. Aucune ? Le téléphone sonne.
+
+---
+
 # Notre premier gros bug
 
 Notre règle : « si personne ne décroche, **sonner 20 s**, puis messagerie ».
