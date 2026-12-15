@@ -43,15 +43,24 @@ Vous êtes en réunion client. En une heure, votre téléphone sonne **4 fois** 
 
 # L'appli en une phrase
 
-Une appli Flutter qui **décide toute seule** quoi faire d'un appel entrant :
+<style scoped>table { font-size: 0.8em; } p { margin: 0.4em 0; }</style>
 
-<span style="color:#0F6E56">sonner</span> · <span style="color:#D85A30">messagerie</span> · <span style="color:#B3261E">rejeter</span> · <span style="color:#1A5FB4">renvoyer</span> · prévenir l'appelant
+Une appli Flutter qui **décide toute seule** quoi faire d'un appel entrant, avec des **règles** :
 
-selon **qui** appelle, **quand**, et les **règles** qu'on a choisies.
+| Qui | Quand | → Alors |
+|---|---|---|
+| un numéro en 0162 (démarchage) | toujours | messagerie |
+| tout le monde | pendant un rendez-vous | messagerie + SMS « disponible à 15:30 » |
 
-<span class="petit">Flutter / Dart · paquet sip_ua (SIP + WebRTC) · Asterisk dans Docker</span>
+Alors = <span style="color:#0F6E56">sonner</span> · <span style="color:#D85A30">messagerie</span> · <span style="color:#B3261E">rejeter</span> · <span style="color:#1A5FB4">renvoyer</span> · prévenir l'appelant
+
+<span class="cle">Le moteur</span> : d'abord les règles système (favori, bloqué, masqué, harcèlement), puis la 1ʳᵉ règle qui correspond. Aucune ? Ça sonne. Le **Journal** dit quelle règle a décidé.
+
+<span class="petit">Flutter / Dart · **SIP** = le protocole des appels (comme HTTP pour le web) · **Asterisk** (dans Docker) = notre opérateur</span>
 
 **Quatre appels, quatre questions : on vous montre.**
+
+<!-- Idée : poser le vocabulaire (règle Qui/Quand/Alors, moteur, Journal, SIP, Asterisk) avant la démo, pour que tout le reste s'y raccroche. -->
 
 ---
 
@@ -67,10 +76,10 @@ selon **qui** appelle, **quand**, et les **règles** qu'on a choisies.
 2) On ajoute le 500 en **Favori** + on active **Ne pas déranger**
 3) Le 500 rappelle → **ça sonne quand même**
 
-Onglet **Règles** : chaque règle = **Qui / Quand / Alors**
-Règles système d'abord (favoris, bloqués), puis la 1ʳᵉ règle qui correspond gagne.
+Onglet **Règles** : les règles Qui / Quand / Alors, modifiables
+(le favori est une règle système : il passe avant tout)
 
-**Journal** : « Sonner : favori »
+**Journal** : « Décroché · … · favori (…) : sonne toujours »
 
 <!-- Onglet 1 = 400 (reçoit), onglet 2 = 500 (appelle). -->
 
@@ -87,7 +96,7 @@ Règles système d'abord (favoris, bloqués), puis la 1ʳᵉ règle qui correspo
 1) Paramètres → Mode démo → **Rendez-vous en cours**
 2) L'accueil annonce : « En rendez-vous jusqu'à 15:30 : messagerie + SMS »
 3) Le 500 appelle → **messagerie**, et il reçoit :
-   « Je suis en rendez-vous, disponible à **15:30** »
+   « … Je serai de nouveau disponible à **15:30**. … »
 4) Onglet **Agenda** : le rendez-vous
 
 15:30 n'est pas écrit en dur : variable `{fin}` = heure de fin du rendez-vous.
@@ -110,24 +119,8 @@ Règles système d'abord (favoris, bloqués), puis la 1ʳᵉ règle qui correspo
 3) **La messagerie vocale** : message déposé sur Asterisk
 
 Notifier, c'est aussi **prévenir l'appelant**.
+Même si le message n'arrive pas, l'appel est quand même refusé.
 
----
-
-# Le message rapide dans le code
-
-```dart
-try {
-  await sip.envoyerMessage(appel.numero, texte);
-} finally {
-  // Même si l'envoi échoue, l'appel doit être terminé.
-  await sip.rejeter(idAppel, code: 486, raison: 'Occupé');
-}
-```
-
-1) envoyer un message SIP à l'appelant
-2) refuser avec **486 (occupé)**, **même si l'envoi échoue**
-
-<span class="petit">finally ≈ le bloc « cleanup » en fin de fonction en C</span>
 
 ---
 
@@ -262,7 +255,8 @@ SIP **négocie** l'appel. La voix passe à côté, en **RTP**.
 - **Asterisk** = notre opérateur : enregistre, route (dialplan), messagerie vocale
 
 ```
-exten => _[45]XX,1,Dial(PJSIP/${EXTEN},60)
+exten => _[45]XX,1,NoOp(Appel vers ${EXTEN})
+ same => n,Dial(PJSIP/${EXTEN},60)
 ```
 
 <span class="petit">60 s = filet de sécurité : c'est l'appli qui décide au bout de 20 s</span>
