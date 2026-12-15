@@ -27,7 +27,7 @@ Dimitri · Matthieu · Mattis · Noussayba
 
 # Le Call Manager en une minute
 
-<style scoped>table { font-size: 1.05em; }</style>
+<style scoped>table { font-size: 0.85em; } pre { font-size: 0.72em; margin: 0.4em 0; } pre code { font-size: 1em; } p { margin: 0.4em 0; }</style>
 
 L'appli filtre les appels entrants avec des **règles** écrites par l'utilisateur.
 
@@ -35,6 +35,14 @@ L'appli filtre les appels entrants avec des **règles** écrites par l'utilisate
 |---|---|---|
 | un inconnu | le week-end | messagerie |
 | un collègue | pendant une réunion | rejet + SMS « je rappelle à 15h » |
+
+```dart
+// Une vraie règle du code (moteur_regles.dart)
+Regle(nom: 'En rendez-vous', priorite: 5,
+  condition: ConditionRegle(siCalendrierOccupe: true),  // Quand
+  action: ActionRegle(type: TypeAction.messagerie,      // → Alors
+                      messageTexte: '… disponible à {fin}'))
+```
 
 Actions : sonner · messagerie · rejeter · rediriger (ou « sonner 20 s, puis… »)
 
