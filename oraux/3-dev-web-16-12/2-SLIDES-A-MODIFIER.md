@@ -95,11 +95,13 @@ Onglet **Règles** : les règles Qui / Quand / Alors, modifiables
 
 1) ⚙ Paramètres → Mode démo → **Rendez-vous en cours**
 2) L'accueil annonce : « En rendez-vous jusqu'à **15:30** : messagerie + SMS »
-3) Le **600** appelle → **messagerie**, et il reçoit :
+3) Le **500** appelle → **messagerie**, et il reçoit :
    « … Je serai de nouveau disponible à **15:30**. … »
 4) Onglet **Agenda** : « Réunion (démo) »
 
 **Journal** : « Messagerie : en rendez-vous »
+
+<!-- Avant la démo : Contacts → 500 → décocher Favori (sinon il sonne toujours, à cause de la démo 1). -->
 
 ---
 
