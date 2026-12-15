@@ -19,7 +19,7 @@ style: |
 ## Téléphone, serveur SIP ou cloud : l'architecture du Call Manager
 
 Architecture logicielle · 15 décembre 2026
-Dimitri · Mathieu · Mattis · Noussayba
+Dimitri · Matthieu · Mattis · Noussayba
 
 ---
 
@@ -82,14 +82,14 @@ Sur le **téléphone** (Flutter) · dans le **serveur SIP** (Asterisk) · dans l
 
 | | Partie | Par |
 |---|---|---|
-| **1** | Notre archi lue avec le cours | Mathieu |
+| **1** | Notre archi lue avec le cours | Matthieu |
 | **2** | Les 4 options comparées | Mattis |
 | **3** | Notre choix : l'hybride et les Cloud Functions | Dimitri |
 | **4** | Limites, ouvertures et conclusion | Noussayba · Dimitri |
 
 ---
 
-<!-- footer: 2 · Notre archi lue avec le cours · Mathieu -->
+<!-- footer: 2 · Notre archi lue avec le cours · Matthieu -->
 
 # Le style Sense-Compute-Control
 
@@ -97,9 +97,11 @@ Pour les applis qui **orchestrent des entités en réseau** :
 
 | Sources | → | Contextes | → | Contrôleurs | → | Actions |
 |---|---|---|---|---|---|---|
-| captent | | calculent une info utile | | décident | | agissent sur les entités |
+| captent | | calculent une info utile | | commandent les actions | | agissent sur les entités |
 
-Analogie : un thermostat. Le capteur mesure, on calcule « trop froid », le thermostat décide, le radiateur chauffe.
+Analogie : un thermostat. Le capteur mesure, on calcule « trop froid », le thermostat commande, le radiateur chauffe.
+
+L'information circule **dans un seul sens**, et chaque rôle ne fait qu'une chose.
 
 ---
 
@@ -112,11 +114,11 @@ Analogie : un thermostat. Le capteur mesure, on calcule « trop froid », le the
 | **Contrôleur** | le Gestionnaire applique la décision |
 | **Actions** | 302 vers la messagerie, rejet 486/603, sonnerie, SMS SIP |
 
-Chaque brique a **un seul rôle** : le moteur calcule sans rien toucher, le Gestionnaire agit sans rien calculer.
+Chaque brique a **un seul rôle** : le moteur calcule sans rien toucher, le Gestionnaire applique sans décider quoi faire de l'appel.
 
 ---
 
-# Notre appli en DiaSpec
+# Notre architecture décrite en DiaSpec
 
 Le langage de conception du cours, appliqué au Call Manager :
 
@@ -134,7 +136,7 @@ controller Gestionnaire {
 }
 ```
 
-<!-- Idée : même grammaire que l'exemple Cooker Alert du cours. Le contexte = le moteur, le contrôleur = le Gestionnaire. -->
+<p class="petit">Un modèle de conception : une description, pas du code généré. L'appli reste en Dart.</p>
 
 ---
 
@@ -145,19 +147,15 @@ controller Gestionnaire {
 - **① ②** l'appel arrive : *sources*
 - **③ ④** le Gestionnaire rassemble les données
 - **⑤** le **moteur** décide : *contexte*
-- **⑥** le **Gestionnaire** applique : *contrôleur*
+- **⑥** le **Gestionnaire** fait appliquer la décision : *contrôleur*
 
-<span class="cle">Le moteur décide sans rien toucher, le Gestionnaire agit sans rien décider.</span>
-
-<!-- Idée : c'est le même principe que pour tout l'oral (une décision, un seul décideur), mais au niveau des briques de l'appli. Vert = avant la décision, orange = après. -->
+<span class="cle">Le moteur décide sans rien toucher, le Gestionnaire applique sans décider quoi faire de l'appel.</span>
 
 ---
 
 # Un appel, pas à pas
 
 ![h:500](schema-timeline.png)
-
-<!-- Idée : l'ordre des dépendances. Le Gestionnaire est le seul qui parle à tout le monde ; le moteur ne connaît ni SIP ni les repositories, il reçoit tout dans le ContexteDecision. -->
 
 ---
 
@@ -182,9 +180,7 @@ static final CalendrierRepository calendrier = kIsWeb
     : CalendrierRepositoryTelephone();  // Android : vrai agenda
 ```
 
-C'est ce qui permettra en partie 4 de **déplacer** la décision sans tout réécrire.
-
-<!-- Idée : le Gestionnaire ne sait pas s'il parle au vrai agenda ou à une liste en mémoire. Lien avec le cours : composants à interface explicite et dépendances explicites. -->
+C'est ce qui permettra en partie 4 d'**ajouter une source** (la liste partagée) sans tout réécrire.
 
 ---
 
@@ -215,7 +211,7 @@ C'est ce qui permettra en partie 4 de **déplacer** la décision sans tout réé
 
 ---
 
-# Asterisk, un broker d'entités
+# Asterisk joue le rôle de broker
 
 Le cours sur les entités en réseau : un **broker** où les entités s'enregistrent et se découvrent.
 
@@ -224,10 +220,8 @@ Le cours sur les entités en réseau : un **broker** où les entités s'enregist
 - Entités **hétérogènes** : navigateur, Android, softphone
 
 Deux autres notions du cours :
-- **MVC** : `EtatAppels` (modèle) ↔ écrans (vue) ↔ Gestionnaire (contrôle)
+- **MVC** (côté interface) : `EtatAppels` (modèle) ↔ écrans (vue) ↔ Gestionnaire (contrôle)
 - **Mini-DSL** : nos règles disent *quoi* (« inconnu + week-end → messagerie »), le moteur sait *comment*
-
-<!-- Transition : « Notre décision vit sur le téléphone. Mais était-ce le bon endroit ? » -->
 
 ---
 
