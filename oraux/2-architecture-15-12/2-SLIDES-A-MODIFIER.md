@@ -27,6 +27,8 @@ Dimitri · Mathieu · Mattis · Noussayba
 
 # Le Call Manager en une minute
 
+<style scoped>table { font-size: 1.05em; }</style>
+
 L'appli filtre les appels entrants avec des **règles** écrites par l'utilisateur.
 
 | Qui | Quand | → Alors |
@@ -58,6 +60,8 @@ exten => _[45]XX,1,Dial(PJSIP/${EXTEN},10)
 
 # Deux cerveaux
 
+<style scoped>table { font-size: 1.05em; }</style>
+
 | L'appli | Asterisk |
 |---|---|
 | décide avec ses règles : 20 s | décide avec son minuteur : 10 s |
@@ -73,13 +77,15 @@ En entreprise : une **source unique de vérité** (*single source of truth*) par
 
 # La question de cet oral
 
-**Où placer la décision d'un appel entrant ?**
+<span class="cle">Où placer la décision d'un appel entrant ?</span>
+Sur le **téléphone** (Flutter) · dans le **serveur SIP** (Asterisk) · dans le **cloud** (Cloud Functions)
 
-- sur le **téléphone** (notre appli Flutter)
-- dans le **serveur SIP** (Asterisk)
-- dans le **cloud** (Cloud Functions)
-
-Plan : notre archi lue avec le cours → les options → notre choix → limites et ouvertures
+| | Partie | Par |
+|---|---|---|
+| **1** | Notre archi lue avec le cours | Mathieu |
+| **2** | Les 4 options comparées | Mattis |
+| **3** | Notre choix : l'hybride et les Cloud Functions | Dimitri |
+| **4** | Limites, ouvertures et conclusion | Noussayba · Dimitri |
 
 ---
 
@@ -314,6 +320,8 @@ Avant : ces deux dernières transitions **se faisaient concurrence** (20 s contr
 
 # Notre choix : chacun à sa place
 
+<style scoped>table { font-size: 1.05em; }</style>
+
 | Où | Rôle | Pourquoi là |
 |---|---|---|
 | **Téléphone** | **décide** à chaque appel | rapide, a l'agenda et les contacts |
@@ -341,6 +349,8 @@ Analogie : **un taxi plutôt qu'une voiture**. Pas d'entretien, on paie la cours
 
 # Ce que dit le cours, ce que ça implique
 
+<style scoped>table { font-size: 1.05em; }</style>
+
 | Propriété | Conséquence pour nous |
 |---|---|
 | **Sans état** | les données vont dans une base (Firestore) |
@@ -349,7 +359,7 @@ Analogie : **un taxi plutôt qu'une voiture**. Pas d'entretien, on paie la cours
 
 ---
 
-# La Cloud Function prévue : `signalerNumero`
+# La Cloud Function prévue : signalerNumero
 
 1. L'utilisateur signale un numéro
 2. L'appli appelle `signalerNumero`
@@ -365,10 +375,12 @@ Pourquoi une fonction serveur ? Un client modifié pourrait signaler n'importe q
 
 # Avant / après en Sense-Compute-Control
 
+<style scoped>table { font-size: 1.05em; }</style>
+
 | | Sources | Contexte | Contrôleur | Actions |
 |---|---|---|---|---|
 | **Avant** | INVITE, agenda, contacts, historique, horloge | moteur | Gestionnaire | 302, rejet, sonnerie |
-| **Après** | … + **liste partagée** (copie locale) | moteur | Gestionnaire | 302, rejet, sonnerie |
+| **Après** | … <span class="cle">+ liste partagée</span> (copie locale) | moteur | Gestionnaire | 302, rejet, sonnerie |
 
 Une **source de plus**, rien d'autre ne change : le découpage tient.
 
@@ -389,12 +401,12 @@ Une **source de plus**, rien d'autre ne change : le découpage tient.
 
 # Les grands acteurs font le même choix
 
-- **Google** : la détection d'arnaques des Pixel analyse les appels **sur le téléphone**, la conversation ne sort pas de l'appareil
-- **Truecaller** : une liste de numéros indésirables **partagée dans le cloud**, alimentée par les signalements des utilisateurs
-- **Le nom du cours** : *Applications Orchestrating Networked Entities*. Placer la décision, c'est choisir **quelle entité orchestre les autres**
-- **En entreprise** : « client, serveur ou cloud ? » se pose dans tout projet. Notre grille de 5 critères se réutilise telle quelle
+- **Google** (Pixel) : les appels suspects analysés **sur le téléphone**, rien ne sort de l'appareil
+- **Truecaller** (500 M d'utilisateurs) : une liste de numéros indésirables **partagée dans le cloud**
+- **Le nom du cours** : *Orchestrating Networked Entities*. Décider, c'est choisir **qui orchestre**
+- **En entreprise** : « client, serveur ou cloud ? ». Notre grille de 5 critères se réutilise
 
-<p class="petit">Source Google : security.googleblog.com, novembre 2024</p>
+<p class="petit">Sources : security.googleblog.com (nov. 2024) · communiqué Truecaller</p>
 
 ---
 
