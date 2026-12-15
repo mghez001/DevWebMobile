@@ -93,15 +93,22 @@ Onglet **Règles** : les règles Qui / Quand / Alors, modifiables
 
 # Démo 2 : le rendez-vous
 
-1) Paramètres → Mode démo → **Rendez-vous en cours**
-2) L'accueil annonce : « En rendez-vous jusqu'à 15:30 : messagerie + SMS »
-3) Le 500 appelle → **messagerie**, et il reçoit :
+1) ⚙ Paramètres → Mode démo → **Rendez-vous en cours**
+2) L'accueil annonce : « En rendez-vous jusqu'à **15:30** : messagerie + SMS »
+3) Le **600** appelle → **messagerie**, et il reçoit :
    « … Je serai de nouveau disponible à **15:30**. … »
-4) Onglet **Agenda** : le rendez-vous
-
-15:30 n'est pas écrit en dur : variable `{fin}` = heure de fin du rendez-vous.
+4) Onglet **Agenda** : « Réunion (démo) »
 
 **Journal** : « Messagerie : en rendez-vous »
+
+---
+
+# Ce qui s'est passé
+
+**Agenda** → un événement « occupé » en cours → règle **« En rendez-vous »** → **messagerie + SMS**
+
+- **15:30 n'est pas écrit en dur** : le message contient `{fin}`, remplacé par l'heure de fin du rendez-vous
+- Sur Android, l'appli lit le **vrai agenda** du téléphone (paquet `device_calendar`) ; en démo, un rendez-vous simulé
 
 ---
 
@@ -274,13 +281,38 @@ exten => _[45]XX,1,NoOp(Appel vers ${EXTEN})
 
 <!-- footer: 5 · Compétences acquises · Noussayba -->
 
-# Ce qu'on a appris
+# Ce qu'on a appris · 1. Programmation
 
-**Programmation** : partis de zéro en Dart / Flutter · widgets et état · async / await, Streams · tests unitaires du moteur
+- Partis de **zéro** en Dart et Flutter
+- Penser en **widgets et en état** : on change l'état, l'écran se redessine tout seul
+- L'**asynchrone** (`async` / `await`) : partout dès qu'on parle à un serveur
+- Les **tests unitaires** du moteur : ajouter une règle sans en casser une autre
 
-**Travail en groupe** : Git, branches, pull requests · un **contrat commun** (`modeles.dart`) pour avancer en parallèle
+<span class="cle">Preuve : plus de 40 tests automatiques, dont « en réunion → messagerie avec heure de fin », celui de la démo 2.</span>
 
-**Télécom et outils** : SIP, Asterisk, Docker · assistants IA : **relire et tester** ce qu'ils produisent
+---
+
+# Ce qu'on a appris · 2. Travail en groupe
+
+- **Git** : une branche par fonctionnalité, puis une pull request pour la fusionner
+- Un **contrat commun** : `modeles.dart` définit les objets que toutes les briques s'échangent
+
+```dart
+class Contact { ... }     class Appel { ... }
+class Regle { ... }       class ContexteDecision { ... }
+```
+
+- Tant que le contrat ne bouge pas, chacun avance sur **sa brique** sans bloquer les autres
+
+---
+
+# Ce qu'on a appris · 3. Télécom et outils
+
+- **SIP et Asterisk** : comprendre un protocole et configurer un vrai serveur téléphonique (Mattis l'a montré)
+- **Docker** : le serveur se lance en une commande, `./lancer.sh`, identique chez tous
+- **Les assistants IA** : utiles pour écrire du code, mais on a appris à **relire et tester** ce qu'ils produisent
+
+<span class="cle">Preuve : l'oral de Langages à scripts, où l'on a montré les bugs trouvés en relisant notre code.</span>
 
 ---
 
