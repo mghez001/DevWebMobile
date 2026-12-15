@@ -358,8 +358,6 @@ Une **Cloud Function** : du code déposé dans le cloud, exécuté seulement qua
 - **FaaS** (Function as a Service) : les fonctions (Google Cloud Functions, AWS Lambda)
 - **BaaS** (Backend as a Service) : les services autour (Firestore, Firebase Auth)
 
-Analogie : **un taxi plutôt qu'une voiture**. Pas d'entretien, on paie la course… mais il met un peu de temps à arriver.
-
 ---
 
 # Ce que dit le cours, ce que ça implique
