@@ -249,6 +249,8 @@ Deux autres notions du cours :
 
 # Option 2 · Tout dans Asterisk
 
+À quoi ressemblerait une règle « nuit » dans le dialplan (exemple, pas dans notre config) :
+
 ```
 exten => _[45]XX,1,GotoIf($[${STRFTIME(,,%H)} >= 22]?messagerie)
  same => n,Dial(PJSIP/${EXTEN},20)
@@ -289,19 +291,32 @@ Chaque endroit fait **ce qu'il fait le mieux**.
 
 ---
 
+# Les 4 options sur les 5 critères
+
+| | Téléphone | Asterisk | Cloud | Hybride |
+|---|:-:|:-:|:-:|:-:|
+| Latence | ✔ | ✔ | ✘ cold start | ✔ |
+| Appli éteinte | ✘ | ✔ | ✔ | ~ filet à 60 s |
+| Vie privée | ✔ | ✔ | ✘ | ✔ |
+| Testabilité | ✔ | ✘ | ~ | ✔ |
+| Partage | ✘ | ~ | ✔ | ✔ |
+
+Aucune option ne gagne partout : **le choix dépend de ce qui compte le plus pour un appel.**
+
+<!-- Lire ligne par ligne, insister sur Latence (le cold start élimine le cloud du chemin critique) et Vie privée. Hybride : « ~ » sur appli éteinte = le filet d'Asterisk, c'est la limite que Noussayba détaille. -->
+
+---
+
 # Le cycle de vie d'un appel
 
 ```
-            INVITE reçu / construire le contexte, appeler le moteur
-  Arrivé ──────────────────────────────────────────────▶ Décision
-                                                            │
-     [rejeter] / 486 ou 603 ◀───────────────────────────────┤
-     [messagerie] / 302 vers vm400 ◀────────────────────────┤
-                                                            ▼ [sonner] / écran + minuteur
-                                                          Sonne
-     décroché / 200 OK ─────────────────────────────▶ EnCours
-     [minuteur ≥ 20 s] / 302 vers vm400      ◀ décision de l'appli
-     [Dial ≥ 60 s] / VoiceMail               ◀ filet d'Asterisk
+Arrivé   ── INVITE reçu / contexte + moteur ─────▶ Décision
+Décision ── [rejeter] / 486 ou 603 ──────────────▶ Terminé
+Décision ── [messagerie] / 302 vers vm400 ───────▶ Messagerie
+Décision ── [sonner] / écran + minuteur ─────────▶ Sonne
+Sonne    ── décroché / 200 OK ───────────────────▶ EnCours
+Sonne    ── [minuteur ≥ 20 s] / 302 vers vm400 ──▶ Messagerie   ◀ l'appli décide
+Sonne    ── [Dial ≥ 60 s] / VoiceMail ───────────▶ Messagerie   ◀ filet d'Asterisk
 ```
 
 Avant : ces deux dernières transitions **se faisaient concurrence** (20 s contre 10 s).
