@@ -20,7 +20,7 @@ style: |
 ## Un téléphone qui décide quoi faire de chaque appel
 
 Dev web et mobile · 16 décembre 2026
-Dimitri · Mathieu · Mattis · Noussayba
+Dimitri · Matthieu · Mattis · Noussayba
 
 ---
 
@@ -41,45 +41,92 @@ Vous êtes en réunion client. En une heure, votre téléphone sonne **4 fois** 
 
 ---
 
-# L'appli en une phrase
+# Le Call Manager
 
-<style scoped>table { font-size: 0.8em; } p { margin: 0.4em 0; }</style>
+<style scoped>h1 { margin-bottom: 0.2em; } p { margin: 0.3em 0; } ul { margin: 0.1em 0; font-size: 0.8em; } li { margin: 0; } .deux-col { display: flex; gap: 1.2em; align-items: flex-start; } .deux-col table { font-size: 0.75em; margin: 0; } .deux-col > div:last-child { flex: 1; } .deux-col pre { font-size: 0.62em; margin: 0; } .deux-col pre code { font-size: 1em; }</style>
 
-Une appli Flutter qui **décide toute seule** quoi faire d'un appel entrant, avec des **règles** :
+<span class="cle">Exemple de règle</span>
+
+<div class="deux-col">
+<div>
 
 | Qui | Quand | → Alors |
 |---|---|---|
-| un numéro en 0162 (démarchage) | toujours | messagerie |
-| tout le monde | pendant un rendez-vous | messagerie + SMS « disponible à 15:30 » |
+| un inconnu | le week-end | messagerie |
 
-Alors = <span style="color:#0F6E56">sonner</span> · <span style="color:#D85A30">messagerie</span> · <span style="color:#B3261E">rejeter</span> · <span style="color:#1A5FB4">renvoyer</span> · prévenir l'appelant
+</div>
+<div>
 
-<span class="cle">Le moteur</span> : d'abord les règles système (favori, bloqué, masqué, harcèlement), puis la 1ʳᵉ règle qui correspond. Aucune ? Ça sonne. Le **Journal** dit quelle règle a décidé.
+```dart
+// Une vraie règle du code (moteur_regles.dart)
+Regle(nom: 'En rendez-vous', priorite: 5,
+  condition: ConditionRegle(
+    siCalendrierOccupe: true),            // Quand
+  action: ActionRegle(
+    type: TypeAction.messagerie,          // → Alors
+    messageTexte: '… disponible à {fin}'))
+```
 
-<span class="petit">Flutter / Dart · **SIP** = le protocole des appels (comme HTTP pour le web) · **Asterisk** (dans Docker) = notre opérateur</span>
+</div>
+</div>
 
-**Quatre appels, quatre questions : on vous montre.**
+<span class="cle">Les 5 mots de la suite</span>
+- **Règle** : Qui + Quand → Alors
+- **Moteur** : teste les règles par priorité, la 1ʳᵉ qui correspond gagne (aucune ? ça sonne)
+- **Journal** : affiche la règle qui a décidé chaque appel
+- **SIP** : le protocole des appels (comme HTTP pour le web)
+- **Asterisk** : notre opérateur téléphonique (dans Docker)
 
-<!-- Idée : poser le vocabulaire (règle Qui/Quand/Alors, moteur, Journal, SIP, Asterisk) avant la démo, pour que tout le reste s'y raccroche. -->
+<!-- Idée : poser les 5 mots avant la démo, pour que tout le reste s'y raccroche. Transition : les 4 questions du sujet, montrées en direct. -->
 
 ---
 
-<!-- footer: 2 · Démo 1 · Mathieu -->
+# Le plan
+
+<style scoped>.deux-col { display: flex; gap: 1.2em; align-items: flex-start; margin-top: 0.6em; } .deux-col table { font-size: 0.72em; margin: 0; } .encadre { flex: 1; border: 2px solid #1e3a5f; border-radius: 10px; padding: 0.5em 0.9em; font-size: 0.75em; } .encadre ol { margin: 0.3em 0 0 0; padding-left: 1.3em; } .encadre li { margin: 0.25em 0; }</style>
+
+<div class="deux-col">
+<div>
+
+| | Par | Partie |
+|---|---|---|
+| **1** | les 4 | Démo : contacts · réunion · notification · blocage **→** |
+| **2** | Matthieu | Comment ça marche : du schéma au code |
+| **3** | Mattis | Expérience télécom |
+| **4** | Noussayba | Compétences acquises |
+| **5** | Dimitri | Améliorations, ouvertures et conclusion |
+
+</div>
+<div class="encadre">
+
+<span class="cle">Les 4 questions du sujet</span>
+
+1. L'appelant est-il dans les **contacts** ?
+2. L'appel tombe-t-il pendant une **réunion** ?
+3. Comment **notifier** l'appel ?
+4. Faut-il **bloquer** l'appelant ?
+
+</div>
+</div>
+
+---
+
+<!-- footer: 2 · Démo 1 · Matthieu -->
 
 <div class="question">L'appelant est-il dans les contacts ?</div>
-
+ 
 ---
-
+ 
 # Démo 1 : contacts et favoris
-
-1) Un **inconnu** appelle → l'écran d'appel s'affiche, on décroche
+ 
+1) Un **inconnu** (le 500) appelle → l'écran d'appel s'affiche, on décroche
 2) On ajoute le 500 en **Favori** + on active **Ne pas déranger**
 3) Le 500 rappelle → **ça sonne quand même**
-
-Onglet **Règles** : les règles Qui / Quand / Alors, modifiables
-(le favori est une règle système : il passe avant tout)
-
+4) Onglet **Règles** : Qui / Quand / Alors, modifiables
+   Le favori est une **règle système** : il passe avant tout
+ 
 **Journal** : « Décroché · … · favori (…) : sonne toujours »
+
 
 <!-- Onglet 1 = 400 (reçoit), onglet 2 = 500 (appelle). -->
 
@@ -93,15 +140,24 @@ Onglet **Règles** : les règles Qui / Quand / Alors, modifiables
 
 # Démo 2 : le rendez-vous
 
-1) Paramètres → Mode démo → **Rendez-vous en cours**
-2) L'accueil annonce : « En rendez-vous jusqu'à 15:30 : messagerie + SMS »
-3) Le 500 appelle → **messagerie**, et il reçoit :
+1) ⚙ Paramètres → Mode démo → **Rendez-vous en cours**
+2) L'accueil annonce : « En rendez-vous jusqu'à **15:30** : messagerie + SMS »
+3) Le **500** appelle → **messagerie**, et il reçoit :
    « … Je serai de nouveau disponible à **15:30**. … »
-4) Onglet **Agenda** : le rendez-vous
-
-15:30 n'est pas écrit en dur : variable `{fin}` = heure de fin du rendez-vous.
+4) Onglet **Agenda** : « Réunion (démo) »
 
 **Journal** : « Messagerie : en rendez-vous »
+
+<!-- Avant la démo : Contacts → 500 → décocher Favori (sinon il sonne toujours, à cause de la démo 1). -->
+
+---
+
+# Ce qui s'est passé
+
+**Agenda** → un événement « occupé » en cours → règle **« En rendez-vous »** → **messagerie + SMS**
+
+- **15:30 n'est pas écrit en dur** : le message contient `{fin}`, remplacé par l'heure de fin du rendez-vous
+- Sur Android, l'appli lit le **vrai agenda** du téléphone (paquet `device_calendar`) ; en démo, un rendez-vous simulé
 
 ---
 
@@ -114,7 +170,7 @@ Onglet **Règles** : les règles Qui / Quand / Alors, modifiables
 # Démo 3 : trois façons de notifier
 
 1) **L'écran plein** : nom en très gros, Décrocher / Raccrocher larges et séparés
-2) **Le message rapide** : « Je te rappelle dans 10 min »
+2) **Le message rapide** : « Je suis en réunion, je vous rappelle. »
    → appel refusé, **bandeau chez l'appelant** + onglet Messages
 3) **La messagerie vocale** : message déposé sur Asterisk
 
@@ -145,9 +201,13 @@ Pas une simple liste noire : des **familles** d'appels indésirables.
 
 ---
 
-<!-- footer: 3 · Du schéma au code · Mathieu -->
+<!-- footer: 3 · Du schéma au code · Matthieu -->
 
 # Comment ça marche
+
+![bg right:42% contain](schema-archi.png)
+
+On suit **un seul appel** : celui du rendez-vous (démo 2).
 
 Asterisk → **SipService** → **GestionnaireAppels** → **MoteurDeRegles** → Decision → exécution
 
@@ -155,22 +215,20 @@ Asterisk → **SipService** → **GestionnaireAppels** → **MoteurDeRegles** �
 Le moteur décide sans parler SIP.
 Le Gestionnaire fait le lien.</span>
 
-On suit **un seul appel** : celui du rendez-vous (démo 2).
-
 ---
 
 # Le parcours de l'appel
 
 ```
-500          Asterisk      SipServiceUa     Gestionnaire      Moteur
- | INVITE 400 ->|               |                |               |
- |              |-- INVITE ---->|  (WebSocket)   |               |
- |              |               |- AppelEntrant >|               |
- |              |               |                |-- decider() ->|
- |              |               |                |<- Decision ---|
- |              |               |<- message + renvoi vm400 ------|
- |              |<- MESSAGE+302-|                |               |
- |<-- SMS ------|- VoiceMail    |                |               |
+500         Asterisk              SipServiceUa            Gestionnaire       Moteur
+ |-INVITE 400 ->|                       |                       |               |
+ |              |-INVITE (WebSocket) -->|                       |               |
+ |              |                       |-AppelEntrant -------->|               |
+ |              |                       |                       |-decider() --->|
+ |              |                       |                       |<--- Decision -|
+ |              |                       |<--- message + renvoi -|               |
+ |              |<------ MESSAGE + 302 -|                       |               |
+ |<------- SMS -|                       |                       |               |
 ```
 
 ---
@@ -184,8 +242,9 @@ _appelsEntrants.add(AppelEntrant(idAppel: id,
 ```
 
 Un **Stream** = un tuyau : on pousse (`add`), on s'abonne (`listen`).
+Le SipService **ne sait pas qui écoute**.
 
-<span class="petit">En C : une liste de callbacks appelés à chaque événement</span>
+<p class="petit">En C : une liste de callbacks appelés à chaque événement</p>
 
 ---
 
@@ -212,7 +271,7 @@ _gestionnaire.appelsASonner.listen((appel) {
 });
 ```
 
-On ne dessine pas l'écran : on change l'**état**, Flutter rappelle `build()`.
+Décision « sonner » (le favori de la démo 1) : on ne dessine pas l'écran, on change l'**état**, Flutter rappelle `build()`.
 → **inversion de contrôle**
 
 **Web et mobile** : la même base de code dans Chrome et sur Android.
@@ -274,13 +333,38 @@ exten => _[45]XX,1,NoOp(Appel vers ${EXTEN})
 
 <!-- footer: 5 · Compétences acquises · Noussayba -->
 
-# Ce qu'on a appris
+# Ce qu'on a appris · 1. Programmation
 
-**Programmation** : partis de zéro en Dart / Flutter · widgets et état · async / await, Streams · tests unitaires du moteur
+- Partis de **zéro** en Dart et Flutter
+- Penser en **widgets et en état** : on change l'état, l'écran se redessine tout seul
+- L'**asynchrone** (`async` / `await`) : partout dès qu'on parle à un serveur
+- Les **tests unitaires** du moteur : ajouter une règle sans en casser une autre
 
-**Travail en groupe** : Git, branches, pull requests · un **contrat commun** (`modeles.dart`) pour avancer en parallèle
+<span class="cle">Preuve : plus de 40 tests automatiques, dont « en réunion → messagerie avec heure de fin », celui de la démo 2.</span>
 
-**Télécom et outils** : SIP, Asterisk, Docker · assistants IA : **relire et tester** ce qu'ils produisent
+---
+
+# Ce qu'on a appris · 2. Travail en groupe
+
+- **Git** : une branche par fonctionnalité, puis une pull request pour la fusionner
+- Un **contrat commun** : `modeles.dart` définit les objets que toutes les briques s'échangent
+
+```dart
+class Contact { ... }     class Appel { ... }
+class Regle { ... }       class ContexteDecision { ... }
+```
+
+- Tant que le contrat ne bouge pas, chacun avance sur **sa brique** sans bloquer les autres
+
+---
+
+# Ce qu'on a appris · 3. Télécom et outils
+
+- **SIP et Asterisk** : comprendre un protocole et configurer un vrai serveur téléphonique (Mattis l'a montré)
+- **Docker** : le serveur se lance en une commande, `./lancer.sh`, identique chez tous
+- **Les assistants IA** : utiles pour écrire du code, mais on a appris à **relire et tester** ce qu'ils produisent
+
+<span class="cle">Preuve : l'oral de Langages à scripts, où l'on a montré les bugs trouvés en relisant notre code.</span>
 
 ---
 
