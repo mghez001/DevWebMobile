@@ -20,7 +20,7 @@ style: |
 ## Un téléphone qui décide quoi faire de chaque appel
 
 Dev web et mobile · 16 décembre 2026
-Dimitri · Mathieu · Mattis · Noussayba
+Dimitri · Matthieu · Mattis · Noussayba
 
 ---
 
@@ -64,22 +64,22 @@ Alors = <span style="color:#0F6E56">sonner</span> · <span style="color:#D85A30"
 
 ---
 
-<!-- footer: 2 · Démo 1 · Mathieu -->
-
+<!-- footer: 2 · Démo 1 · Matthieu -->
+ 
 <div class="question">L'appelant est-il dans les contacts ?</div>
-
+ 
 ---
-
+ 
 # Démo 1 : contacts et favoris
-
-1) Un **inconnu** appelle → l'écran d'appel s'affiche, on décroche
+ 
+1) Un **inconnu** (le 500) appelle → l'écran d'appel s'affiche, on décroche
 2) On ajoute le 500 en **Favori** + on active **Ne pas déranger**
 3) Le 500 rappelle → **ça sonne quand même**
-
-Onglet **Règles** : les règles Qui / Quand / Alors, modifiables
-(le favori est une règle système : il passe avant tout)
-
+4) Onglet **Règles** : Qui / Quand / Alors, modifiables
+   Le favori est une **règle système** : il passe avant tout
+ 
 **Journal** : « Décroché · … · favori (…) : sonne toujours »
+
 
 <!-- Onglet 1 = 400 (reçoit), onglet 2 = 500 (appelle). -->
 
@@ -154,9 +154,13 @@ Pas une simple liste noire : des **familles** d'appels indésirables.
 
 ---
 
-<!-- footer: 3 · Du schéma au code · Mathieu -->
+<!-- footer: 3 · Du schéma au code · Matthieu -->
 
 # Comment ça marche
+
+![bg right:42% contain](schema-archi.png)
+
+On suit **un seul appel** : celui du rendez-vous (démo 2).
 
 Asterisk → **SipService** → **GestionnaireAppels** → **MoteurDeRegles** → Decision → exécution
 
@@ -164,22 +168,20 @@ Asterisk → **SipService** → **GestionnaireAppels** → **MoteurDeRegles** �
 Le moteur décide sans parler SIP.
 Le Gestionnaire fait le lien.</span>
 
-On suit **un seul appel** : celui du rendez-vous (démo 2).
-
 ---
 
 # Le parcours de l'appel
 
 ```
-500          Asterisk      SipServiceUa     Gestionnaire      Moteur
- | INVITE 400 ->|               |                |               |
- |              |-- INVITE ---->|  (WebSocket)   |               |
- |              |               |- AppelEntrant >|               |
- |              |               |                |-- decider() ->|
- |              |               |                |<- Decision ---|
- |              |               |<- message + renvoi vm400 ------|
- |              |<- MESSAGE+302-|                |               |
- |<-- SMS ------|- VoiceMail    |                |               |
+500         Asterisk              SipServiceUa            Gestionnaire       Moteur
+ |-INVITE 400 ->|                       |                       |               |
+ |              |-INVITE (WebSocket) -->|                       |               |
+ |              |                       |-AppelEntrant -------->|               |
+ |              |                       |                       |-decider() --->|
+ |              |                       |                       |<--- Decision -|
+ |              |                       |<--- message + renvoi -|               |
+ |              |<------ MESSAGE + 302 -|                       |               |
+ |<------- SMS -|                       |                       |               |
 ```
 
 ---
@@ -193,8 +195,9 @@ _appelsEntrants.add(AppelEntrant(idAppel: id,
 ```
 
 Un **Stream** = un tuyau : on pousse (`add`), on s'abonne (`listen`).
+Le SipService **ne sait pas qui écoute**.
 
-<span class="petit">En C : une liste de callbacks appelés à chaque événement</span>
+<p class="petit">En C : une liste de callbacks appelés à chaque événement</p>
 
 ---
 
@@ -221,7 +224,7 @@ _gestionnaire.appelsASonner.listen((appel) {
 });
 ```
 
-On ne dessine pas l'écran : on change l'**état**, Flutter rappelle `build()`.
+Décision « sonner » (le favori de la démo 1) : on ne dessine pas l'écran, on change l'**état**, Flutter rappelle `build()`.
 → **inversion de contrôle**
 
 **Web et mobile** : la même base de code dans Chrome et sur Android.
